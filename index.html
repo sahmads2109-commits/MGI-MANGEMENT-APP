@@ -510,6 +510,27 @@ input:focus,select:focus,textarea:focus{border-color:var(--dp);box-shadow:0 0 0 
 .split-l{display:block;color:#5E2B3C}
 #paySplit{margin-top:8px}
 #paySplit th{text-align:left;font-weight:700}
+.sessbar{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:6px 12px;margin:0 0 12px;box-shadow:var(--sh1)}
+.sessbar .ic{color:var(--dp);flex:none}
+.sessbar b{font-size:14px;color:var(--db);white-space:nowrap}
+.sessbar select{min-height:40px;padding:6px 10px;border-radius:10px;font-weight:700;color:var(--dp-d);background:var(--sp);border-color:#E7C3D1;flex:1}
+.sessbar.past{background:var(--wabg);border-color:#E5B98A}
+.mgrid-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}
+.mpick{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;padding:4px 2px;border-radius:10px;border:1.5px solid var(--bd2);background:#fff;font:inherit;font-size:12.5px;color:var(--tx);cursor:pointer;position:relative}
+.mpick b{font-size:12.5px}
+.mpick i{font-style:normal;font-size:11px;color:var(--se)}
+.mpick.paid{background:var(--okbg);border-color:#BFDCCD;color:var(--okink)}
+.mpick.partial{background:var(--wabg);border-color:#E5B98A;color:var(--waink)}
+.mpick.due{background:#FFF7F7;border-color:#EFB9BE;color:var(--dgink)}
+.mpick.sel{background:var(--dp);border-color:var(--dp-d);color:#fff;box-shadow:0 2px 6px rgba(168,71,108,.3)}
+.mpick.sel i{color:#FCE7EF}
+.fee-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.fee-box{background:var(--bg2);border:1px solid var(--bd);border-radius:12px;padding:8px 10px}
+.fee-box.hi{border:2px solid var(--pri);background:var(--pri-s);box-shadow:0 0 0 2px rgba(21,101,192,.12)}
+.fee-box label{display:block;font-size:12.5px;font-weight:700;color:var(--br);margin-bottom:4px}
+.fee-box input{min-height:42px;padding:6px 10px;font-size:15px}
+.due-item{font-size:12.5px;color:var(--se);margin-top:3px;line-height:1.4}
+.due-item span{display:inline-block;background:var(--bg2);border:1px solid var(--bd);border-radius:6px;padding:1px 6px;margin:2px 4px 0 0;color:var(--tx)}
 </style>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><script>if('serviceWorker' in navigator && location.protocol==='https:'){var __hadSW=!!navigator.serviceWorker.controller,__swR=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(!__hadSW||__swR)return;__swR=true;try{sessionStorage.setItem('mgiUpd','1')}catch(e){}location.reload();});window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update();}).catch(function(){});});}</script></head>
 <body>
@@ -526,7 +547,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--dp);box-shadow:0 0 0 
 (function(){
 'use strict';
 /* ===== core: utils, sha256, storage, state ===== */
-var APP_ID = 'BMGIA', APP_NAME = { bn: 'BAGDANGA MGI ACADEMY অ্যাপ', en: 'BAGDANGA MGI ACADEMY App' }, APP_VERSION = '1.1.1', SCHEMA_VERSION = 2;
+var APP_ID = 'BMGIA', APP_NAME = { bn: 'BAGDANGA MGI ACADEMY অ্যাপ', en: 'BAGDANGA MGI ACADEMY App' }, APP_VERSION = '1.2.0', SCHEMA_VERSION = 3;
 function $(s, r) { return (r || document).querySelector(s); }
 function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 var ESCMAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -666,7 +687,7 @@ function defaultState() {
     settings: {
       schoolName: 'BAGDANGA M.G.I. ACADEMY', uiLang: 'bn',
       classes: DEF_CLASSES.map(function (n, i) { return { id: 'c' + (i + 1), name: n }; }),
-      fees: {}, feeHist: [], vanFare: '', admissionFee: '', examFee: '', feeDueDay: 10,
+      fees: {}, feeHist: [], vanFare: '', admissionFee: '', examFee: '', bookFee: '', electricFee: '', lateFee: '', feeDueDay: 10,
       teacherStartTime: '10:00', lateGraceMinutes: 10, holidays: [],
       expenseCats: ['গাড়ি', 'বেতন', 'বিদ্যুৎ', 'স্টেশনারি', 'মেরামত', 'অন্যান্য'],
       templates: { bn: {} },
@@ -678,7 +699,7 @@ function defaultState() {
     att: {}, tatt: {},
     payments: [], ledger: [],
     msgLog: [], queue: [],
-    dismiss: {}, followUp: {}, closures: [], events: []
+    dismiss: {}, followUp: {}, closures: [], events: [], sessions: {}, monthEndPopDate: ''
   };
 }
 /* migrations: each step upgrades v -> v+1 */
@@ -693,6 +714,22 @@ var MIGRATIONS = {
     s.settings.templates = { bn: nb };
     (s.payments || []).forEach(function (p) { if (p.rcNo === undefined) p.rcNo = ''; });
     s.v = 2;
+  },
+  2: function (s) {
+    s.settings = s.settings || {};
+    if (s.settings.bookFee === undefined) s.settings.bookFee = '';
+    if (s.settings.electricFee === undefined) s.settings.electricFee = '';
+    if (s.settings.lateFee === undefined) s.settings.lateFee = '';
+    if (!s.sessions) s.sessions = {};
+    if (s.monthEndPopDate === undefined) s.monthEndPopDate = '';
+    (s.payments || []).forEach(function (p) {
+      if (p.bookFee === undefined) p.bookFee = 0;
+      if (p.electricFee === undefined) p.electricFee = 0;
+      if (p.lateFee === undefined) p.lateFee = 0;
+      if (p.otherFee === undefined) p.otherFee = 0;
+      if (p.otherFeeLabel === undefined) p.otherFeeLabel = '';
+    });
+    s.v = 3;
   }
 };
 function migrate(s) {
@@ -706,6 +743,7 @@ function migrate(s) {
   if (!s.settings.templates.bn) s.settings.templates.bn = {};
   delete s.settings.templates.en; delete s.settings.msgLang;
   if (!Array.isArray(s.events)) s.events = [];
+  if (!s.sessions || typeof s.sessions !== 'object') s.sessions = {};
   Object.keys(d.settings.reminders).forEach(function (k) { if (s.settings.reminders[k] === undefined) s.settings.reminders[k] = true; });
   if (!s.seq.admission) s.seq.admission = {};
   if (!s.seq.receipt) s.seq.receipt = {};
@@ -727,7 +765,7 @@ function memo(k, fn) { var m = _memo[k]; if (m && m.r === REV) return m.v; var v
 /* ===== domain helpers ===== */
 function L() { return S.settings.uiLang === 'en' ? 'en' : 'bn'; }
 function classes() { return S.settings.classes; }
-function classById(id) { var c = classes(); for (var i = 0; i < c.length; i++) if (c[i].id === id) return c[i]; return null; }
+function classById(id) { var vy = viewYear(), arch = isPastSession() && S.sessions && S.sessions[vy]; if (arch && Array.isArray(arch.classes)) { for (var j = 0; j < arch.classes.length; j++) if (arch.classes[j].id === id) return arch.classes[j]; } var c = classes(); for (var i = 0; i < c.length; i++) if (c[i].id === id) return c[i]; return null; }
 function className(id) { var c = classById(id); return c ? c.name : '?'; }
 /* class colour system (DESIGN_V2 §2): keyed by position, 10 colours */
 function clIdx(id) { var i = classIndex(id); return i >= 999 ? 0 : (i % 10) + 1; }
@@ -743,9 +781,36 @@ function clShort(id) {
 }
 function cbadge(id, sz) { return '<i class="cbadge' + (sz ? ' ' + sz : '') + '"' + clAttr(id) + ' aria-hidden="true">' + esc(clShort(id)) + '</i>'; }
 function classIndex(id) { var c = classes(); for (var i = 0; i < c.length; i++) if (c[i].id === id) return i; return 999; }
-function stuById(id) { return memo('stuIdx', function () { var m = {}; S.students.forEach(function (s) { m[s.id] = s; }); return m; })[id]; }
+function stuById(id) { var vy = viewYear(), past = isPastSession(), arch = past && S.sessions && S.sessions[vy]; return memo('stuIdx_' + (past ? vy : 'cur'), function () { var m = {}; S.students.forEach(function (s) { m[s.id] = s; }); if (arch && Array.isArray(arch.students)) arch.students.forEach(function (s) { m[s.id] = s; }); return m; })[id]; }
 function teacherById(id) { for (var i = 0; i < S.teachers.length; i++) if (S.teachers[i].id === id) return S.teachers[i]; return null; }
-function activeStudents() { return memo('active', function () { return S.students.filter(function (s) { return s.status === 'active'; }); }); }
+var VIEW_SESSION = null;
+function sessionYear() { return +S.settings.sessionYear || new Date().getFullYear(); }
+function viewYear() { return VIEW_SESSION != null ? +VIEW_SESSION : sessionYear(); }
+function isPastSession() { return viewYear() !== sessionYear(); }
+function sessionLabel(y) {
+  y = +y; var nxt = ('0' + ((y + 1) % 100)).slice(-2);
+  return L() === 'bn' ? bnDigits(y) + '-' + bnDigits(nxt) : y + '-' + nxt;
+}
+function availableSessions() {
+  var m = {}; m[sessionYear()] = 1;
+  Object.keys(S.sessions || {}).forEach(function (y) { m[+y] = 1; });
+  S.payments.forEach(function (p) { if (p.year) m[+p.year] = 1; });
+  return Object.keys(m).map(Number).sort(function (a, b) { return b - a; });
+}
+function sessionBarHtml() {
+  var yrs = availableSessions(), vy = viewYear(), past = isPastSession();
+  if (yrs.length < 2 && !past) return '<div class="sessbar">' + ic('cal', 'sm') + '<b>' + esc(t('sessionLbl')) + ': ' + esc(sessionLabel(vy)) + '</b><span class="sec" style="margin-left:auto">' + esc(t('currentSession')) + '</span></div>';
+  return '<div class="sessbar' + (past ? ' past' : '') + '">' + ic('cal', 'sm') + '<b>' + esc(t('sessionLbl')) + ':</b><select data-ch="switchSession" aria-label="' + esc(t('sessionLbl')) + '">' +
+    yrs.map(function (y) { return '<option value="' + y + '"' + (y === vy ? ' selected' : '') + '>' + esc(sessionLabel(y)) + (y === sessionYear() ? ' (' + esc(t('currentSession')) + ')' : ' (' + esc(t('archivedSession')) + ')') + '</option>'; }).join('') +
+    '</select>' + (past ? '<button class="btn sm primary" data-a="resetSession">' + esc(t('backCurrent')) + '</button>' : '') + '</div>';
+}
+function activeStudents() {
+  return memo('active_' + viewYear(), function () {
+    var vy = viewYear(), arch = S.sessions && S.sessions[vy];
+    if (isPastSession() && arch && Array.isArray(arch.students)) return arch.students;
+    return S.students.filter(function (s) { return s.status === 'active'; });
+  });
+}
 function sortStu(a, b) { var ci = classIndex(a.classId) - classIndex(b.classId); if (ci) return ci; var ra = +a.roll || 9999, rb = +b.roll || 9999; if (ra !== rb) return ra - rb; return a.name.localeCompare(b.name); }
 function byClass() {
   return memo('byClass', function () {
@@ -817,7 +882,7 @@ function feeSnapshot(prevFees, prevVan) {
   st.feeHist.sort(function (a, b) { return a.upto < b.upto ? -1 : 1; });
 }
 function histVal(m, pick, cur) {
-  if (m == null) return cur; var key = sessionYear() + '-' + pad(m + 1), h = S.settings.feeHist || [], i, v;
+  if (m == null) return cur; var key = viewYear() + '-' + pad(m + 1), h = S.settings.feeHist || [], i, v;
   for (i = 0; i < h.length; i++) if (h[i].upto >= key) { v = pick(h[i]); if (v !== '' && v != null) return num(v); }
   return cur;
 }
@@ -827,37 +892,97 @@ function monthParts(s, m) {
   if (v && !(s.vanOverride !== '' && s.vanOverride != null)) v = histVal(m, function (h) { return h.vanFare; }, v);
   return { t: t, v: v };
 }
-function sessionYear() { return +S.settings.sessionYear || new Date().getFullYear(); }
 /* index of current month within session: -1 before session, 11 after */
-function curMonthIdx() { var d = new Date(), y = sessionYear(); if (d.getFullYear() > y) return 11; if (d.getFullYear() < y) return -1; return d.getMonth(); }
-function startMonth(s) { var y = sessionYear(); if (s.admissionDate && +s.admissionDate.slice(0, 4) === y) return +s.admissionDate.slice(5, 7) - 1; if (s.admissionDate && +s.admissionDate.slice(0, 4) > y) return 12; return 0; }
+function curMonthIdx() { var d = new Date(), y = viewYear(); if (d.getFullYear() > y) return 11; if (d.getFullYear() < y) return -1; return d.getMonth(); }
+function startMonth(s) { var y = viewYear(); if (s.admissionDate && +s.admissionDate.slice(0, 4) === y) return +s.admissionDate.slice(5, 7) - 1; if (s.admissionDate && +s.admissionDate.slice(0, 4) > y) return 12; return 0; }
 function paysByStu() {
   return memo('pays', function () { var m = {}; S.payments.forEach(function (p) { if (p.status !== 'cancelled') (m[p.studentId] = m[p.studentId] || []).push(p); }); return m; });
 }
 /* allocation; extraPaid lets payment sheet preview */
-function feeInfo(s, extraPaid) {
-  var key = 'fi_' + s.id;
-  if (!extraPaid) { var c = _memo[key]; if (c && c.r === REV) return c.v; }
-  var y = sessionYear(), credit = 0;
-  (paysByStu()[s.id] || []).forEach(function (p) { if ((p.year || y) === y) credit += num(p.tuition) + num(p.van); });
-  credit += num(extraPaid);
+function feeInfo(s, extraPaid, explicitSel, dueOpt) {
+  var key = 'fi_' + viewYear() + '_' + s.id;
+  if (!extraPaid && !(explicitSel && explicitSel.length) && !dueOpt) { var c = _memo[key]; if (c && c.r === REV) return c.v; }
+  var y = viewYear(), credit = 0, tCredit = 0, vCredit = 0, expMap = {}, expT = {}, expV = {};
+  (paysByStu()[s.id] || []).forEach(function (p) {
+    if ((p.year || y) !== y) return;
+    var pt = num(p.tuition), pv = num(p.van), amt = pt + pv;
+    if (p.explicitMonths && p.months && p.months.length) {
+      var rem = amt, rT = pt, rV = pv;
+      p.months.forEach(function (mi) {
+        var mp0 = monthParts(s, mi), need = Math.max(0, (mp0.t + mp0.v) - (expMap[mi] || 0));
+        var take = Math.min(rem, need);
+        if (take > 0) {
+          expMap[mi] = (expMap[mi] || 0) + take; rem -= take;
+          var tkV = Math.min(rV, Math.max(0, mp0.v - (expV[mi] || 0)), take);
+          var tkT = Math.min(rT, take - tkV);
+          expV[mi] = (expV[mi] || 0) + tkV; rV -= tkV;
+          expT[mi] = (expT[mi] || 0) + tkT; rT -= tkT;
+          var leftTk = take - tkV - tkT;
+          if (leftTk > 0) { var aV = Math.min(rV, leftTk); expV[mi] = (expV[mi] || 0) + aV; rV -= aV; leftTk -= aV; var aT = Math.min(rT, leftTk); expT[mi] = (expT[mi] || 0) + aT; rT -= aT; }
+        }
+      });
+      credit += rem; tCredit += rT; vCredit += rV;
+    } else {
+      credit += amt; tCredit += pt; vCredit += pv;
+    }
+  });
+  var exAmt = num(extraPaid);
+  if (exAmt > 0) {
+    var eT = dueOpt && typeof dueOpt.tAmt === 'number' ? dueOpt.tAmt : exAmt;
+    var eV = dueOpt && typeof dueOpt.vAmt === 'number' ? dueOpt.vAmt : 0;
+    if (explicitSel && explicitSel.length) {
+      var remEx = exAmt, rET = eT, rEV = eV;
+      explicitSel.forEach(function (mi) {
+        var mp0 = monthParts(s, mi), need = Math.max(0, (mp0.t + mp0.v) - (expMap[mi] || 0));
+        var take = Math.min(remEx, need);
+        if (take > 0) {
+          expMap[mi] = (expMap[mi] || 0) + take; remEx -= take;
+          var tkV = Math.min(rEV, Math.max(0, mp0.v - (expV[mi] || 0)), take);
+          var tkT = Math.min(rET, take - tkV);
+          expV[mi] = (expV[mi] || 0) + tkV; rEV -= tkV;
+          expT[mi] = (expT[mi] || 0) + tkT; rET -= tkT;
+          var leftTk = take - tkV - tkT;
+          if (leftTk > 0) { var aV = Math.min(rEV, leftTk); expV[mi] = (expV[mi] || 0) + aV; rEV -= aV; leftTk -= aV; var aT = Math.min(rET, leftTk); expT[mi] = (expT[mi] || 0) + aT; rET -= aT; }
+        }
+      });
+      credit += remEx; tCredit += rET; vCredit += rEV;
+    } else {
+      credit += exAmt; tCredit += eT; vCredit += eV;
+    }
+  }
   var prev = num(s.prevDue), prevLeft = 0;
-  if (prev > 0) { var u = Math.min(credit, prev); credit -= u; prevLeft = prev - u; } else credit += -prev;
+  if (prev > 0) {
+    var u = Math.min(credit, prev); credit -= u; prevLeft = prev - u;
+    var uT = Math.min(tCredit, u); tCredit -= uT; vCredit = Math.max(0, vCredit - (u - uT));
+  } else { credit += -prev; tCredit += -prev; }
   var parts = monthParts(s), st = startMonth(s), cur = curMonthIdx(), months = [], i, dueDay = +S.settings.feeDueDay || 10;
   var d = new Date(), overdueUpto = cur;
   if (d.getFullYear() === y && d.getDate() <= dueDay) overdueUpto = cur - 1;
-  var remaining = prevLeft, overdueMonths = prevLeft > 0 ? 1 : 0, overdueAmt = prevLeft, paidUpTo = -1, allPaidSoFar = true;
+  var remaining = prevLeft, tRemaining = prevLeft, vRemaining = 0, overdueMonths = prevLeft > 0 ? 1 : 0, overdueAmt = prevLeft, paidUpTo = -1, allPaidSoFar = true;
   for (i = 0; i < 12; i++) {
-    var mp = monthParts(s, i), due = i >= st ? mp.t + mp.v : 0;
-    var paid = Math.min(credit, due); credit -= paid;
-    months.push({ m: i, due: due, paid: paid, t: i >= st ? mp.t : 0, v: i >= st ? mp.v : 0 });
+    var mp = monthParts(s, i), tDue0 = i >= st ? mp.t : 0, vDue0 = i >= st ? mp.v : 0, due = tDue0 + vDue0;
+    var paid = Math.min(due, expMap[i] || 0);
+    var tPaid = Math.min(tDue0, expT[i] || 0), vPaid = Math.min(vDue0, expV[i] || 0);
+    if (paid < due && credit > 0) {
+      var addC = Math.min(credit, due - paid); paid += addC; credit -= addC;
+      var addV = Math.min(vCredit, vDue0 - vPaid, addC);
+      vPaid += addV; vCredit -= addV;
+      var addT = Math.min(tCredit, tDue0 - tPaid, addC - addV);
+      tPaid += addT; tCredit -= addT;
+    }
+    if (tPaid + vPaid < paid) {
+      var gap = paid - (tPaid + vPaid);
+      var fT = Math.min(tDue0 - tPaid, gap); tPaid += fT; gap -= fT;
+      var fV = Math.min(vDue0 - vPaid, gap); vPaid += fV;
+    }
+    months.push({ m: i, due: due, paid: paid, t: tDue0, v: vDue0, tDue: tDue0 - tPaid, vDue: vDue0 - vPaid });
     if (allPaidSoFar && paid >= due && due > 0) paidUpTo = i;
     if (paid < due) allPaidSoFar = false;
-    if (i <= cur) remaining += due - paid;
+    if (i <= cur) { remaining += due - paid; tRemaining += (tDue0 - tPaid); vRemaining += (vDue0 - vPaid); }
     if (i <= overdueUpto && paid < due) { overdueMonths++; overdueAmt += due - paid; }
   }
-  var r = { months: months, prevDue: prev, prevLeft: prevLeft, remaining: remaining, extraCredit: credit, paidUpTo: paidUpTo, overdueMonths: overdueMonths, overdueAmt: overdueAmt, cur: cur, start: st, monthly: parts.t + parts.v, yearRemaining: prevLeft + months.reduce(function (a, x) { return a + x.due - x.paid; }, 0) };
-  if (!extraPaid) _memo[key] = { r: REV, v: r };
+  var r = { months: months, prevDue: prev, prevLeft: prevLeft, remaining: remaining, tRemaining: tRemaining, vRemaining: vRemaining, extraCredit: credit, paidUpTo: paidUpTo, overdueMonths: overdueMonths, overdueAmt: overdueAmt, cur: cur, start: st, monthly: parts.t + parts.v, yearRemaining: prevLeft + months.reduce(function (a, x) { return a + x.due - x.paid; }, 0) };
+  if (!extraPaid && !(explicitSel && explicitSel.length) && !dueOpt) _memo[key] = { r: REV, v: r };
   return r;
 }
 /* status for a specific month index */
@@ -866,20 +991,46 @@ function monthStatus(fi, m) {
   if (x.paid >= x.due) return 'paid'; if (x.paid > 0) return 'partial'; return 'due';
 }
 /* split new payment amount into tuition/van portions & months covered */
-function allocatePayment(s, amount) {
-  var before = feeInfo(s), after = feeInfo(s, amount);
-  var t = 0, v = 0, covered = [], i, prevPart = Math.max(0, before.prevLeft - after.prevLeft);
+function allocatePayment(s, amount, explicitSel, payKind, dueOpt) {
+  var before = feeInfo(s), afterBase = feeInfo(s, amount, explicitSel);
+  var t = 0, v = 0, covered = [], i, prevPart = Math.max(0, before.prevLeft - afterBase.prevLeft);
+  var dw = (dueOpt && dueOpt.dueWhere) || 'auto';
+  var monAdd = 0, tMax = 0, vMax = 0;
   for (i = 0; i < 12; i++) {
-    var b = before.months[i], a = after.months[i], add = a.paid - b.paid;
+    var b = before.months[i], a = afterBase.months[i], add = a.paid - b.paid;
     if (add > 0) {
       covered.push(i);
-      var tb = Math.min(b.paid, b.t), ta = Math.min(a.paid, a.t);
-      t += ta - tb; v += add - (ta - tb);
+      monAdd += add;
+      tMax += Math.max(0, b.tDue);
+      vMax += Math.max(0, b.vDue);
     }
   }
-  t += prevPart; /* previous-year dues counted as tuition */
-  var extra = amount - prevPart - covered.reduce(function (acc, i2) { return acc + after.months[i2].paid - before.months[i2].paid; }, 0);
-  if (extra > 0) t += extra;
+  var extra = Math.max(0, amount - prevPart - monAdd);
+  if (payKind === 'van') {
+    v = monAdd + extra; t = prevPart;
+  } else if (payKind === 'tuition') {
+    t = prevPart + monAdd + extra; v = 0;
+  } else if (dw === 'custom' && dueOpt) {
+    var ct = Math.min(amount, Math.max(0, num(dueOpt.customT)));
+    t = ct; v = Math.max(0, amount - ct);
+  } else if (dw === 'tuition' && s.usesVan) {
+    /* keep remaining due in Tuition => pay Van first */
+    v = Math.min(monAdd, vMax);
+    t = prevPart + (monAdd - v);
+    if (extra > 0) {
+      if (monthParts(s).v && monthParts(s).t) { var tv0 = monthParts(s).t, vv0 = monthParts(s).v, vp0 = Math.round(extra * vv0 / (tv0 + vv0)); v += vp0; t += extra - vp0; }
+      else t += extra;
+    }
+  } else {
+    /* auto or dw === 'van' => pay Tuition first, keep remaining due in Van */
+    t = prevPart + Math.min(monAdd, tMax);
+    v = monAdd - Math.min(monAdd, tMax);
+    if (extra > 0) {
+      if (s.usesVan && monthParts(s).v && monthParts(s).t) { var tv1 = monthParts(s).t, vv1 = monthParts(s).v, tp1 = Math.round(extra * tv1 / (tv1 + vv1)); t += tp1; v += extra - tp1; }
+      else t += extra;
+    }
+  }
+  var after = feeInfo(s, amount, explicitSel, { tAmt: t, vAmt: v });
   return { tuition: t, van: v, months: covered, prevPart: prevPart, after: after };
 }
 function nextReceiptNo(dateStr) {
@@ -897,7 +1048,7 @@ function incomeEntries(filterFn) {
     if (p.status === 'cancelled') return;
     if (filterFn && !filterFn(p.date)) return;
     var s = stuById(p.studentId);
-    var fee = num(p.tuition) + num(p.oneTime);
+    var fee = num(p.tuition) + num(p.oneTime) + num(p.bookFee) + num(p.electricFee) + num(p.lateFee) + num(p.otherFee);
     if (fee) out.push({ id: p.id + 'f', date: p.date, cat: 'fee', amount: fee, note: (s ? s.name : '') + ' • ' + p.receiptNo, mode: p.mode, auto: true, pid: p.id });
     if (num(p.van)) out.push({ id: p.id + 'v', date: p.date, cat: 'van', amount: num(p.van), note: (s ? s.name : '') + ' • ' + p.receiptNo, mode: p.mode, auto: true, pid: p.id });
   });
@@ -1177,7 +1328,7 @@ var I18N = {
   help2t: ['ফি জমা', 'Collecting fees'], help2: ['টাকা ট্যাব → ফি আদায় → ক্লাস → ছাত্র। টাকা লিখুন, কাগজের রসিদ বইয়ের নম্বর থাকলে “রসিদ নম্বর” ঘরে লিখুন, সেভ করুন। অ্যাপ নিজে একটি ক্রমিক নম্বরও রাখে। ভুল হলে রসিদ বাতিল করুন — মোছা যায় না।', 'Money tab → Collect → class → student. Enter the amount, type the paper receipt-book number in “Receipt no.” if you have one, and save. The app also keeps its own serial number. If wrong, cancel the receipt — it cannot be deleted.'],
   help3t: ['খরচ লেখা', 'Recording expenses'], help3: ['টাকা ট্যাব → "− খরচ"। খাত, টাকা, কাকে দেওয়া লিখুন। গাড়ির খরচ "গাড়ি" খাতে দিলে গাড়ির লাভ/ক্ষতি দেখা যাবে।', 'Money tab → "− Expense". Enter category, amount and payee. Put van costs under the van category to see van profit/loss.'],
   help4t: ['ব্যাকআপ (খুব জরুরি)', 'Backup (very important)'], help4: ['সপ্তাহে অন্তত একবার আরও → ব্যাকআপ ও রিস্টোর → "ব্যাকআপ নিন"। ফাইলটি Google Drive বা পেনড্রাইভে রাখুন। ফোন হারালে বা খারাপ হলে এই ফাইল ছাড়া তথ্য ফেরত পাওয়া যাবে না।', 'At least once a week: More → Backup & restore → "Take backup". Keep the file in Google Drive or a pen drive. If the phone is lost or broken, data cannot be recovered without this file.'],
-  help5t: ['অ্যাপ আপডেট করার নিয়ম', 'How to update the app'], help5: ['১. পুরোনো অ্যাপে: আরও → ব্যাকআপ ও রিস্টোর → “ব্যাকআপ নিন”।\n২. নতুন ফাইলটি খুলুন (পুরোনোটা মুছবেন না)।\n৩. নতুন অ্যাপে PIN দিন → আরও → ব্যাকআপ ও রিস্টোর → “ফাইল বাছুন” → ব্যাকআপ ফাইল → রিস্টোর।\n৪. সব তথ্য ঠিক দেখলে তবেই পুরোনো ফাইল সরান। সেটিংসে সংস্করণ ১.১.০ দেখাবে।', '1. In the old app: More → Backup & restore → “Take backup”.\n2. Open the new file (do not delete the old one).\n3. In the new app set the PIN → More → Backup & restore → “Choose file” → the backup file → Restore.\n4. Remove the old file only after checking all data. Settings shows version 1.1.0.'],
+  help5t: ['অ্যাপ আপডেট করার নিয়ম', 'How to update the app'], help5: ['১. পুরোনো অ্যাপে: আরও → ব্যাকআপ ও রিস্টোর → “ব্যাকআপ নিন”।\n২. নতুন ফাইলটি খুলুন (পুরোনোটা মুছবেন না)।\n৩. নতুন অ্যাপে PIN দিন → আরও → ব্যাকআপ ও রিস্টোর → “ফাইল বাছুন” → ব্যাকআপ ফাইল → রিস্টোর।\n৪. সব তথ্য ঠিক দেখলে তবেই পুরোনো ফাইল সরান। সেটিংসে সংস্করণ ১.২.০ দেখাবে।', '1. In the old app: More → Backup & restore → “Take backup”.\n2. Open the new file (do not delete the old one).\n3. In the new app set the PIN → More → Backup & restore → “Choose file” → the backup file → Restore.\n4. Remove the old file only after checking all data. Settings shows version 1.2.0.'],
   help6t: ['হোয়াটসঅ্যাপ মেসেজ', 'WhatsApp messages'], help6: ['বার্তা নিজে থেকে যায় না — আপনি বোতাম চাপলে WhatsApp খোলে, সেখানে পাঠান। সব বার্তা বাংলায় যায়। লাল দাগ ধরে এগোলেই বাকি কাজের ঠিক জায়গায় পৌঁছাবেন; উপরের “এরপর:” লাইনে পরের ধাপ লেখা থাকে। অভিভাবকের সম্মতি না থাকলে বার্তা পাঠানো যাবে না।', 'Messages are never sent automatically — WhatsApp opens when you tap, and you send it there. All messages are in Bengali. Follow the red dots to reach the exact pending item; the “Next:” line at the top tells the next step. Without guardian consent messages cannot be sent.'],
   help7t: ['PIN', 'PIN'], help7: ['প্রতিবার খোলার সময় PIN লাগে। ৫ মিনিটের বেশি অন্য অ্যাপে থাকলে আবার PIN চাইবে। PIN ভুলে গেলে অ্যাপ খোলা যাবে না, তাই PIN লিখে রাখুন।', 'The PIN is needed every time. After more than 5 minutes in another app it asks again. If you forget the PIN the app cannot be opened, so write it down.'],
   privacyTitle: ['গোপনীয়তা', 'Privacy'], privacyText: ['• সব তথ্য শুধু এই ফোনের ব্রাউজারে থাকে, কোনো সার্ভারে যায় না।\n• শুধু দরকারি তথ্য রাখা হয়: নাম, ক্লাস, অভিভাবকের নাম ও হোয়াটসঅ্যাপ নম্বর, গ্রাম, জন্মদিন (দিন ও মাস)।\n• পরিচয়পত্রের নম্বর, পুরো জন্মতারিখ, পুরো ঠিকানা, ছবি, ব্যক্তিগত বিশ্বাস বা সম্প্রদায়, আয় বা ব্যাংকের তথ্য রাখা হয় না।\n• ব্যাকআপ ফাইল নিরাপদে রাখুন, কাউকে পাঠাবেন না।', '• All data stays only in this phone\'s browser and never goes to a server.\n• Only necessary details are kept: name, class, guardian name and WhatsApp number, village, birthday (day and month).\n• ID card numbers, full date of birth, full address, photos, personal beliefs or community, income or bank details are not stored.\n• Keep backup files safe and do not send them to anyone.'],
@@ -1234,6 +1385,32 @@ var I18N = {
   pdfStep1: ['ফাইলটি Downloads-এ আছে: {f}', 'The file is in Downloads: {f}'], pdfStep2: ['WhatsApp-এ 📎 চেপে Documents থেকে রসিদ PDF যোগ করুন', 'In WhatsApp tap 📎 and add the receipt PDF from Documents'], pdfStep3: ['পাঠান, তারপর এখানে ফিরে “হ্যাঁ” চাপুন', 'Send it, then come back and tap “Yes”'],
   help8t: ['রসিদ PDF পাঠানো', 'Sending the receipt PDF'], help8: ['১. ফি সেভ করার পর রসিদ খোলে। কাগজের রসিদ বইয়ের নম্বর থাকলে ফি নেওয়ার সময় “রসিদ নম্বর” ঘরে লিখুন; না থাকলে PDF-এ হাতে লেখার ফাঁকা লাইন থাকবে।\n২. “রসিদ PDF পাঠান” চাপুন → শেয়ার তালিকা খুললে WhatsApp বেছে অভিভাবককে বাছুন।\n৩. শেয়ার তালিকা না খুললে PDF ফোনে সেভ হয় ও WhatsApp খোলে — সেখানে 📎 চেপে Documents থেকে রসিদ PDF যোগ করে পাঠান।\n৪. ফিরে এসে “পাঠানো হয়েছে?” প্রশ্নে “হ্যাঁ” দিন।\n৫. পুরোনো রসিদ: ছাত্রের প্রোফাইল → ফি-র হিসাব → রসিদে চাপুন → আবার পাঠান বা প্রিন্ট করুন।', '1. After saving a fee the receipt opens. If you use a paper receipt book, type its number in “Receipt no.” while taking the fee; otherwise the PDF keeps a blank line to write by hand.\n2. Tap “Send receipt PDF” → in the share list choose WhatsApp and pick the parent.\n3. If no share list opens, the PDF is saved on the phone and WhatsApp opens — tap 📎 there and add the receipt PDF from Documents.\n4. Come back and answer “Yes” to “Was it sent?”.\n5. Old receipts: student profile → fee ledger → tap a receipt → send again or print.'],
   help9t: ['একসঙ্গে অনেককে বার্তা', 'Messages to many parents'], help9: ['১. আরও → মেসেজ কেন্দ্র → টেমপ্লেট বাছুন → ক্লাসগুলোতে টিক দিন (বা “সব নির্বাচন”) → “মেসেজ তৈরি করুন”।\n২. “WhatsApp-এ খুলুন” চাপুন, পাঠিয়ে ফিরে আসুন।\n৩. “পাঠানো হয়েছে ✓ ও পরের জন” চাপলেই পরের অভিভাবকের WhatsApp খুলবে।\n৪. মাঝপথে থামতে “থামুন, পরে চালাব” — বাকিগুলো “বাকি আছে”-তে থাকবে।\n৫. নম্বর বা সম্মতি না থাকলে নাম বাদ যায় — “সমস্যাগুলো ঠিক করুন” চেপে ঠিক করুন।', '1. More → Message hub → choose a template → tick the classes (or “Select all”) → “Prepare messages”.\n2. Tap “Open in WhatsApp”, send, come back.\n3. Tap “Sent ✓ & next” and the next parent\'s WhatsApp opens.\n4. To stop midway tap “Pause, continue later” — the rest stay under “Pending”.\n5. Names without a number or consent are skipped — tap “Fix the problems” to fix them.'],
+  bookFee: ['বইয়ের দাম', 'Book fee'], electricFee: ['বিদ্যুৎ ফি', 'Electricity fee'], lateFee: ['লেট পেমেন্ট ফি', 'Late fee'], otherFee: ['অন্যান্য ফি', 'Other fee'], otherFeeLabel: ['অন্যান্য ফি-র নাম', 'Other fee name'],
+  selectMonths: ['কোন মাসের ফি নিচ্ছেন (আগস্ট ইত্যাদি)', 'Select month(s) (e.g. August)'], selectMonthsHint: ['মাস বাছলে বেতন ও গাড়ি ভাড়া নিজে থেকে বসবে; না বাছলে বাকি থেকে কাটবে', 'Tap months to auto-fill; or just enter amount'],
+  advancePay: ['অগ্রিম জমা (Advance)', 'Advance payment'], sessionLbl: ['সেশন', 'Session'], currentSession: ['চলতি', 'Current'], archivedSession: ['পুরোনো', 'Archived'], backCurrent: ['চলতি সেশনে ফিরুন', 'Current session'],
+  monthEndTitle: ['মাস শেষ হতে আর মাত্র {n} দিন!', 'Only {n} days left in the month!'],
+  monthEndBody: ['মাস শেষের ৫ দিন আগে মনে করিয়ে দেওয়া হচ্ছে — {k} জন ছাত্রের ফি বাকি আছে। অভিভাবকদের মেসেজ পাঠানোর সময় হয়েছে।', 'Month-end reminder (5 days left) — {k} students have fee dues. Time to send reminders to parents.'],
+  goDues: ['বাকি তালিকা ও মেসেজ', 'Go to Dues & Remind'],
+  dueBreakdown: ['বাকির বিবরণ', 'Due breakdown'],
+  extraFees: ['অতিরিক্ত ও এককালীন ফি (প্রয়োজনে লিখুন)', 'Extra & one-time fees (if applicable)'],
+  payKindLbl: ['কীসের টাকা নিচ্ছেন?', 'What are you collecting?'],
+  pk_both: ['টিউশন + গাড়ি (দুটোই)', 'Tuition + Van (Both)'],
+  pk_tuition: ['শুধু স্কুল/টিউশন ফি', 'School / Tuition only'],
+  pk_van: ['শুধু গাড়ির ভাড়া', 'Van fare only'],
+  pk_admFee: ['ভর্তি ফি', 'Admission Fee'],
+  pk_examFee: ['পরীক্ষার ফি', 'Exam Fee'],
+  pk_bookFee: ['বইয়ের দাম', 'Book Fee'],
+  pk_electricFee: ['বিদ্যুৎ ফি', 'Electricity Fee'],
+  pk_lateFee: ['লেট ফি', 'Late Fee'],
+  pk_otherFee: ['অন্যান্য ফি', 'Other Fee'],
+  dueWhereLbl: ['বাকি টাকা কোথায় থাকবে?', 'Where should remaining due stay?'],
+  dueRemainTag: ['বাকি থাকছে: {a}', 'Remaining due: {a}'],
+  dw_auto: ['অটো হিসাব', 'Auto'],
+  dw_tuition: ['টিউশনে বাকি', 'Due in Tuition'],
+  dw_van: ['গাড়িতে বাকি', 'Due in Van'],
+  dw_custom: ['নিজে ভাগ করুন', 'Split manually'],
+  customTInp: ['টিউশন জমা', 'Tuition paid'],
+  customVInp: ['গাড়ি জমা', 'Van paid'],
   done2: ['', '']
 };
 
@@ -1360,6 +1537,8 @@ function renderNav() {
 
 /* ===== events ===== */
 var A = {};
+A.switchSession = function (el) { var y = +el.value; VIEW_SESSION = (y === sessionYear() ? null : y); MONEY.month = y + '-' + today().slice(5, 7); _memo = {}; rerender(); };
+A.resetSession = function () { VIEW_SESSION = null; MONEY.month = today().slice(0, 7); _memo = {}; rerender(); };
 A.back = function () { uiBack(); };
 A.tab = function (el) { goTab(el.getAttribute('data-v')); };
 A.go = function (el) { var p = {}; try { p = JSON.parse(el.getAttribute('data-p') || '{}'); } catch (e) {} if (el.getAttribute('data-next')) setNext(el.getAttribute('data-next')); if (el.getAttribute('data-tab')) { R.tab = el.getAttribute('data-tab'); R.stack = []; } go(el.getAttribute('data-v'), p); };
@@ -1669,11 +1848,33 @@ function pinDone() {
   touch(); flushSave();
   renderLock(t('pinWrong'), true);
 }
+function daysLeftInMonth() {
+  var d = new Date(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return last - d.getDate();
+}
+function checkMonthEndPopup() {
+  var dl = daysLeftInMonth(), td = today();
+  if (dl > 5 || S.monthEndPopDate === td) return;
+  var dues = feeDueStudents();
+  if (!dues.length) return;
+  S.monthEndPopDate = td; touch();
+  setTimeout(function () {
+    dialog({
+      title: t('monthEndTitle', { n: dl }),
+      text: t('monthEndBody', { k: dues.length }),
+      icon: 'alert',
+      buttons: [{ v: false, l: t('later') }, { v: true, l: t('goDues'), cls: 'primary' }]
+    }).then(function (goD) {
+      if (goD) { setNext('fees'); R.tab = 'money'; R.stack = []; MONEY.seg = 'dues'; render(true); }
+    });
+  }, 250);
+}
 function unlock() {
   if (!HIST.armed) histArm();
   LOCK.on = false; $('#lock').className = 'lock'; $('#lock').innerHTML = '';
   if (!S.settings.setupDone) { setupWizard(); return; }
   render(true);
+  checkMonthEndPopup();
 }
 function setupWizard() {
   var el = $('#lock'); el.className = 'lock show wiz';
@@ -1835,7 +2036,8 @@ function dayEndChecks() {
 SCR.home = {
   render: function () {
     var d = today(), st = activeStudents(), tk = pendingTasks(), closed = closedReason(d), TK = taskMap();
-    var h = '<div class="homehead"><div class="logo-c sm"><img src="' + LOGO + '" alt="logo"></div><div><p class="greet">' + esc(greeting()) + '</p><h1>' + esc(appName()) + '</h1><p class="sec">' + esc(longDate(d)) + (closed ? ' • ' + esc(t('closedToday')) : '') + '</p></div></div>';
+    var h = '<div class="homehead"><div class="logo-c sm"><img src="' + LOGO + '" alt="logo"></div><div><p class="greet">' + esc(greeting()) + '</p><h1>' + esc(appName()) + '</h1><p class="sec">' + esc(longDate(d)) + (closed ? ' • ' + esc(t('closedToday')) : '') + '</p></div></div>' + sessionBarHtml();
+    if (daysLeftInMonth() <= 5 && feeDueStudents().length) h += '<div class="banner warn">' + ic('clock') + '<div><b>' + esc(t('monthEndTitle', { n: daysLeftInMonth() })) + '</b><br><span class="sec">' + esc(t('tFees', { n: feeDueStudents().length })) + '</span></div><button class="btn sm primary" data-a="task" data-v="dues">' + esc(t('remind')) + '</button></div>';
     if (backupOverdue()) h += '<div class="banner warn">' + ic('alert') + '<div><b>' + esc(S.settings.lastBackupAt ? t('backupOld', { d: fmtD(S.settings.lastBackupAt.slice(0, 10)) }) : t('backupNever')) + '</b></div><button class="btn sm primary" data-a="go" data-tab="more" data-v="backup" data-next="backup">' + esc(t('backupNow')) + '</button></div>';
     /* pending */
     var msgsN = absentUnsent(d).length + queueDue().length;
@@ -1936,7 +2138,7 @@ var STU = { cls: '', q: '', limit: 40 };
 SCR.students = {
   render: function () {
     var d = today(), pc = pendingClasses(d);
-    var h = '<div class="tabhead"><h1>' + esc(t('navStudents')) + '</h1><div class="hbtns"><button class="btn sm ghost" data-a="go" data-v="bulk">' + ic('list') + esc(t('bulkAdd')) + '</button><button class="btn sm primary" data-a="go" data-v="stuForm">' + ic('plus') + esc(t('add')) + '</button></div></div>';
+    var h = '<div class="tabhead"><h1>' + esc(t('navStudents')) + '</h1><div class="hbtns">' + (isPastSession() ? '' : '<button class="btn sm ghost" data-a="go" data-v="bulk">' + ic('list') + esc(t('bulkAdd')) + '</button><button class="btn sm primary" data-a="go" data-v="stuForm">' + ic('plus') + esc(t('add')) + '</button>') + '</div></div>' + sessionBarHtml();
     var ad = attDotCount();
     h += '<button class="card attcta' + (ad ? ' needs' : '') + '" data-a="go" data-v="attPick"' + (taskMap().att ? ' data-next="att"' : '') + '>' + ic('check') + '<div><b>' + esc(t('takeAtt')) + '</b><span class="sec">' + esc(isSchoolDay(d) ? (pc.length ? t('attPendingN', { n: pc.length }) : t('attAllDone')) : t('closedToday')) + '</span></div>' + (pc.length ? '<span class="pill red">' + esc(t('pendingLbl')) + '</span>' : '') + ic('chev', 'sm') + rdot(ad) + '</button>';
     h += '<div class="search">' + ic('search') + '<input id="stuQ" type="search" placeholder="' + esc(t('searchStu')) + '" value="' + esc(STU.q) + '" data-in="stuSearch" aria-label="' + esc(t('searchStu')) + '"></div>';
@@ -2240,20 +2442,22 @@ SCR.stuProfile = {
     h += '<section class="card"><h2>' + ic('users') + esc(t('guardian')) + '</h2><p><b>' + esc(s.guardianName || '—') + '</b> ' + (s.guardianRelation ? '(' + esc(s.guardianRelation) + ')' : '') + '</p><p>' + ic('phone') + ' ' + (s.phone ? '+91 ' + esc(s.phone) : '<span class="warn-t">' + esc(t('noNumber')) + '</span>') + '</p><p>' + (s.consent ? chip(t('consentYes'), 'green', 'check') : chip(t('noConsent'), 'orange', 'alert')) + '</p></section>';
     h += '<section class="card"><h2>' + ic('cal') + esc(t('attThisMonth')) + '</h2><p>' + chip(t('absentN', { n: abs.length }), abs.length ? 'red' : 'grey', 'x') + ' ' + chip(t('lateN', { n: late.length }), late.length ? 'orange' : 'grey', 'clock') + '</p>' + (abs.length ? '<p class="sec">' + esc(t('absent')) + ': ' + abs.map(fmtD).join(', ') + '</p>' : '') + (late.length ? '<p class="sec">' + esc(t('late')) + ': ' + late.map(fmtD).join(', ') + '</p>' : '') + '</section>';
     /* fee ledger */
-    var pays = (paysByStu()[s.id] || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-    var cancelled = S.payments.filter(function (x) { return x.studentId === s.id && x.status === 'cancelled'; });
-    h += '<section class="card"><h2>' + ic('wallet') + esc(t('feeLedger')) + ' ' + sessionYear() + '</h2>' +
+    var vy = viewYear(), past = isPastSession();
+    var pays = (paysByStu()[s.id] || []).filter(function (x) { return (x.year || vy) === vy; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var cancelled = S.payments.filter(function (x) { return x.studentId === s.id && x.status === 'cancelled' && (x.year || vy) === vy; });
+    h += '<section class="card"><h2>' + ic('wallet') + esc(t('feeLedger')) + ' ' + vy + '</h2>' +
       '<p>' + esc(t('monthlyFee')) + ': <b>' + money(fi.monthly) + '</b>' + (s.usesVan ? ' (' + esc(t('vanIncl', { a: money(vanOf(s)) })) + ')' : '') + '</p>' +
       (fi.prevDue ? '<p>' + esc(t('prevDue')) + ': <b>' + money(fi.prevDue) + '</b></p>' : '') +
       '<p>' + esc(t('remainingNow')) + ': <b class="' + (fi.remaining > 0 ? 'red-t' : 'green-t') + '">' + money(fi.remaining) + '</b>' + (fi.paidUpTo >= 0 ? ' • ' + esc(t('paidUpTo', { m: monthName(fi.paidUpTo) })) : '') + '</p>' +
       '<div class="mgrid">' + fi.months.map(function (m, i) { var ms = monthStatus(fi, i); return '<span class="mcell ' + ms + '" title="' + esc(monthName(i)) + '">' + esc(monthName(i).slice(0, 3)) + '<i>' + (ms === 'paid' ? '✓' : ms === 'partial' ? '½' : ms === 'due' ? (i <= fi.cur ? '!' : '') : '') + '</i></span>'; }).join('') + '</div>' +
-      (s.status === 'active' ? '<button class="btn primary" data-a="paySheet" data-v="' + s.id + '">' + ic('plus') + esc(t('takeFee')) + '</button>' : '') +
+      (fi.remaining > 0 ? '<div class="due-item" style="margin-bottom:8px">' + (fi.prevLeft > 0 ? '<span>' + esc(t('prevDue')) + ': ' + money(fi.prevLeft) + '</span>' : '') + fi.months.filter(function (m, i) { return i <= fi.cur && m.paid < m.due; }).map(function (m) { var pts = []; if (m.tDue > 0) pts.push(t('rcTuition') + ' ' + money(m.tDue)); if (m.vDue > 0) pts.push(t('rcVan') + ' ' + money(m.vDue)); return '<span>' + esc(monthName(m.m)) + ': ' + esc(pts.join(' + ')) + '</span>'; }).join('') + '</div>' : '') +
+      (!past && s.status === 'active' ? '<button class="btn primary" data-a="paySheet" data-v="' + s.id + '">' + ic('plus') + esc(t('takeFee')) + '</button>' : '') +
       (pays.length || cancelled.length ? '<h3 class="sub">' + esc(t('payHist')) + '</h3>' + pays.concat(cancelled).map(payRow).join('') : '') + '</section>';
     /* notes */
     var notes = (s.notes || []).slice().reverse();
     h += '<section class="card"><h2>' + ic('book') + esc(t('notesLog')) + '</h2>' + (notes.length ? notes.slice(0, 30).map(function (n) { return '<div class="nrow ' + n.k + '">' + ic(n.k === 'good' ? 'star' : n.k === 'improve' ? 'trend' : n.k === 'award' ? 'gift' : 'msg') + '<div><span class="sec">' + esc(fmtD(n.d)) + ' • ' + esc(t('nk_' + n.k)) + '</span><p>' + esc(n.text) + '</p></div></div>'; }).join('') : '<p class="sec">' + esc(t('noNotes')) + '</p>') +
-      '<div class="row2"><button class="btn ghost" data-a="noteSheet" data-v="' + s.id + '" data-k="good">' + ic('star') + esc(t('goodNews')) + '</button><button class="btn ghost" data-a="noteSheet" data-v="' + s.id + '" data-k="improve">' + ic('trend') + esc(t('improve')) + '</button></div><button class="btn secondary" data-a="noteSheet" data-v="' + s.id + '" data-k="award">' + ic('gift') + esc(t('award')) + '</button></section>';
-    h += '<section class="actions">' +
+      (past ? '' : '<div class="row2"><button class="btn ghost" data-a="noteSheet" data-v="' + s.id + '" data-k="good">' + ic('star') + esc(t('goodNews')) + '</button><button class="btn ghost" data-a="noteSheet" data-v="' + s.id + '" data-k="improve">' + ic('trend') + esc(t('improve')) + '</button></div><button class="btn secondary" data-a="noteSheet" data-v="' + s.id + '" data-k="award">' + ic('gift') + esc(t('award')) + '</button>') + '</section>';
+    if (!past) h += '<section class="actions">' +
       '<button class="btn ghost" data-a="go" data-v="stuForm" data-p=\'{"id":"' + s.id + '"}\'>' + ic('edit') + esc(t('edit')) + '</button>' +
       '<button class="btn ghost" data-a="stuMsg" data-v="' + s.id + '">' + ic('msg') + esc(t('message')) + '</button>' +
       '<button class="btn ghost" data-a="parentReplied" data-v="' + s.id + '">' + ic('check') + esc(t('parentReplied')) + '</button>' +
@@ -2313,12 +2517,12 @@ function lastPayDate() {
   return fmtD(addDays(today(), 5));
 }
 function selMonth() { return MONEY.month || today().slice(0, 7); }
-function monthIdxFor(mk) { var y = +mk.slice(0, 4), m = +mk.slice(5, 7) - 1; if (y !== sessionYear()) return -1; return m; }
+function monthIdxFor(mk) { var y = +mk.slice(0, 4), m = +mk.slice(5, 7) - 1; if (y !== viewYear()) return -1; return m; }
 function mkLabel(mk) { return monthName(+mk.slice(5, 7) - 1) + ' ' + mk.slice(0, 4); }
 SCR.money = {
   render: function () {
     var mk = selMonth(), segs = [['summary', t('summary')], ['collect', t('feeCollect')], ['dues', t('duesList')], ['ledger', t('ledger')]];
-    var h = '<div class="tabhead"><h1>' + esc(t('navMoney')) + '</h1></div>' +
+    var h = '<div class="tabhead"><h1>' + esc(t('navMoney')) + '</h1></div>' + sessionBarHtml() +
       '<div class="monthsel"><button class="hbtn" data-a="mShift" data-v="-1" aria-label="' + esc(t('prevMonth')) + '">' + ic('chevl') + '</button><b>' + esc(mkLabel(mk)) + '</b><button class="hbtn" data-a="mShift" data-v="1" aria-label="' + esc(t('nextMonth')) + '">' + ic('chev') + '</button></div>' +
       '<div class="seg">' + segs.map(function (s) { var dn = s[0] === 'dues' ? taskCount('fees') : s[0] === 'collect' ? (taskCount('fees') ? 1 : 0) : 0; return '<button class="' + (MONEY.seg === s[0] ? 'on' : '') + '" data-a="mSeg" data-v="' + s[0] + '">' + esc(s[1]) + rdot(dn) + '</button>'; }).join('') + '</div>';
     if (MONEY.seg === 'summary') h += moneySummary(mk);
@@ -2380,7 +2584,15 @@ function duesHtml() {
   var lim = MONEY.dlim || 60;
   h += list.slice(0, lim).map(function (s) {
     var fi = feeInfo(s), iss = contactIssue(s), sent = sentFor(5, s.id) || sentFor(26, s.id), again = !sent && sentEver(5, s.id), od = fi.overdueAmt > 0 && !sent && !iss;
-    return '<div class="lrow' + (od ? ' needs' : '') + '"' + clAttr(s.classId) + '>' + cbadge(s.classId, 'sm') + '<button class="lmain" data-a="paySheet" data-v="' + s.id + '"><b>' + esc(s.name) + '</b><span class="sec">' + esc(className(s.classId)) + ' • ' + esc(t('monthsDue', { n: fi.overdueMonths })) + '</span><b class="red-t">' + money(fi.remaining) + '</b></button>' +
+    var det = [];
+    if (fi.prevLeft > 0) det.push(t('prevDue') + ': ' + money(fi.prevLeft));
+    fi.months.forEach(function (m, i) {
+      if (i <= fi.cur && m.paid < m.due) {
+        var pts = []; if (m.tDue > 0) pts.push(t('rcTuition') + ' ' + money(m.tDue)); if (m.vDue > 0) pts.push(t('rcVan') + ' ' + money(m.vDue));
+        det.push(monthName(i).slice(0, 4) + ': ' + pts.join(' + '));
+      }
+    });
+    return '<div class="lrow' + (od ? ' needs' : '') + '"' + clAttr(s.classId) + '>' + cbadge(s.classId, 'sm') + '<button class="lmain" data-a="paySheet" data-v="' + s.id + '"><b>' + esc(s.name) + '</b><span class="sec">' + esc(className(s.classId)) + ' • ' + esc(t('monthsDue', { n: fi.overdueMonths })) + '</span><b class="red-t">' + money(fi.remaining) + '</b>' + (det.length ? '<div class="due-item">' + det.slice(0, 3).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + (det.length > 3 ? '<span>+' + (det.length - 3) + '</span>' : '') + '</div>' : '') + '</button>' +
       (sent ? chip(t('sentToday'), 'green', 'check') : '') +
       '<button class="btn sm ' + (sent ? 'ghost' : 'primary') + '" data-a="remind" data-v="' + s.id + '"' + (again ? ' data-k="2"' : '') + (iss ? ' disabled' : '') + '>' + esc(again ? t('remindAgain') : t('remind')) + '</button>' + (iss ? '<span class="sec warn-t full">' + esc(t(iss)) + '</span>' : '') + '</div>';
   }).join('');
@@ -2405,63 +2617,208 @@ A.remind = function (el) {
 };
 
 /* payment sheet */
+var PAY_SEL = [];
 A.paySheet = function (el) { paySheet(stuById(el.getAttribute('data-v'))); };
 function paySheet(s) {
   if (!s) return;
-  var fi = feeInfo(s), lang = L(), rows = '';
+  if (isPastSession()) { toast(t('archivedSession'), 'err'); return; }
+  PAY_SEL = [];
+  var fi = feeInfo(s), rows = '';
   if (fi.prevLeft > 0) rows += '<tr><td>' + esc(t('prevDue')) + '</td><td>' + money(fi.prevLeft) + '</td></tr>';
-  fi.months.forEach(function (m, i) { if (i <= fi.cur && m.paid < m.due) rows += '<tr><td>' + esc(monthName(i)) + (m.paid ? ' (' + esc(t('partial')) + ')' : '') + '</td><td>' + money(m.due - m.paid) + (m.v ? ' <span class="sec">(' + esc(t('vanShort')) + ' ' + money(m.v) + ')</span>' : '') + '</td></tr>'; });
-  var oneT = '';
-  if (num(S.settings.admissionFee)) oneT += '<label class="check"><input type="checkbox" name="admFee" data-ch="payCalc"><span>' + esc(t('admissionFee')) + ' ' + money(S.settings.admissionFee) + '</span></label>';
-  if (num(S.settings.examFee)) oneT += '<label class="check"><input type="checkbox" name="examFee" data-ch="payCalc"><span>' + esc(t('examFee')) + ' ' + money(S.settings.examFee) + '</span></label>';
+  fi.months.forEach(function (m, i) {
+    if (i <= fi.cur && m.paid < m.due) {
+      var pts = []; if (m.tDue > 0) pts.push(t('rcTuition') + ' ' + money(m.tDue)); if (m.vDue > 0) pts.push(t('rcVan') + ' ' + money(m.vDue));
+      rows += '<tr><td>' + esc(monthName(i)) + (m.paid ? ' (' + esc(t('partial')) + ')' : '') + ' <span class="sec">(' + esc(pts.join(' + ')) + ')</span></td><td>' + money(m.due - m.paid) + '</td></tr>';
+    }
+  });
+  var defLate = fi.overdueMonths > 0 && num(S.settings.lateFee) > 0 ? num(S.settings.lateFee) : '';
   var def = fi.remaining > 0 ? fi.remaining : fi.monthly;
+  var mGrid = '<div class="mgrid-pick" id="payMGrid">' + fi.months.map(function (m, i) {
+    var ms = monthStatus(fi, i);
+    return '<button type="button" class="mpick ' + ms + '" data-a="payMonthTog" data-m="' + i + '"><b>' + esc(monthName(i).slice(0, 4)) + '</b><i>' + (ms === 'paid' ? '✓' : ms === 'partial' ? '½' : money(m.due - m.paid)) + '</i></button>';
+  }).join('') + '</div>';
   var h = '<p class="sec">' + esc(className(s.classId)) + ' • ' + esc(t('monthlyFee')) + ' ' + money(fi.monthly) + (fi.paidUpTo >= 0 ? ' • ' + esc(t('paidUpTo', { m: monthName(fi.paidUpTo) })) : '') + '</p>' +
     (fi.monthly === 0 ? '<div class="note warn">' + ic('info') + esc(t('feeNotSet')) + '</div>' : '') +
     '<table class="tbl"><tbody>' + (rows || '<tr><td colspan="2" class="green-t">' + esc(t('noDuesNow')) + '</td></tr>') + '<tr class="tot"><td>' + esc(t('totalDue')) + '</td><td>' + money(fi.remaining) + '</td></tr></tbody></table>' +
     '<form id="payF" onsubmit="return false">' +
-    '<div class="row2"><button type="button" class="btn sm ghost" data-a="payQuick" data-v="all">' + esc(t('payAll')) + '</button><button type="button" class="btn sm ghost" data-a="payQuick" data-v="adv">' + esc(t('payAdv')) + '</button></div>' +
-    field(t('amountFee'), inp('amount', def || '', 'number', 'inputmode="numeric" min="0" data-in="payCalc" id="payAmt"')) + oneT +
+    '<span class="fl">' + esc(t('payKindLbl')) + '</span><div class="chips wrap" id="payKindC" style="padding:4px 0 6px">' +
+    ['both', 'tuition', 'van', 'admFee', 'examFee', 'bookFee', 'electricFee', 'lateFee', 'otherFee'].map(function (k, idx) {
+      if (k === 'van' && !s.usesVan) return '';
+      return '<button type="button" class="cchip' + (idx === 0 ? ' on' : '') + '" data-a="payKindSet" data-k="' + k + '">' + esc(t('pk_' + k)) + '</button>';
+    }).join('') + '</div><input type="hidden" name="payKind" id="payKindIn" value="both">' +
+    '<span class="fl">' + esc(t('selectMonths')) + '</span>' + mGrid + '<p class="hint" style="margin-top:0">' + esc(t('selectMonthsHint')) + '</p>' +
+    '<div class="row2" style="margin-top:8px"><button type="button" class="btn sm ghost" data-a="payQuick" data-v="all">' + esc(t('payAll')) + '</button><button type="button" class="btn sm ghost" data-a="payQuick" data-v="adv">' + esc(t('payAdv')) + '</button></div>' +
+    field(t('amountFee'), inp('amount', def || '', 'number', 'inputmode="numeric" min="0" data-in="payCalc" id="payAmt"')) +
+    '<details style="margin-top:10px"' + (defLate || num(S.settings.admissionFee) || num(S.settings.examFee) || num(S.settings.bookFee) || num(S.settings.electricFee) ? ' open' : '') + '><summary class="fl" style="cursor:pointer;min-height:36px;display:flex;align-items:center">' + esc(t('extraFees')) + '</summary>' +
+    '<div class="fee-grid">' +
+    '<div class="fee-box"><label>' + esc(t('admissionFee')) + '</label><input name="admFee" type="number" inputmode="numeric" min="0" placeholder="' + (num(S.settings.admissionFee) || 0) + '" data-in="payCalc"></div>' +
+    '<div class="fee-box"><label>' + esc(t('examFee')) + '</label><input name="examFee" type="number" inputmode="numeric" min="0" placeholder="' + (num(S.settings.examFee) || 0) + '" data-in="payCalc"></div>' +
+    '<div class="fee-box"><label>' + esc(t('bookFee')) + '</label><input name="bookFee" type="number" inputmode="numeric" min="0" placeholder="' + (num(S.settings.bookFee) || 0) + '" data-in="payCalc"></div>' +
+    '<div class="fee-box"><label>' + esc(t('electricFee')) + '</label><input name="electricFee" type="number" inputmode="numeric" min="0" placeholder="' + (num(S.settings.electricFee) || 0) + '" data-in="payCalc"></div>' +
+    '<div class="fee-box"><label>' + esc(t('lateFee')) + '</label><input name="lateFee" type="number" inputmode="numeric" min="0" value="' + esc(defLate) + '" placeholder="' + (num(S.settings.lateFee) || 0) + '" data-in="payCalc"></div>' +
+    '<div class="fee-box"><label>' + esc(t('otherFee')) + '</label><input name="otherFee" type="number" inputmode="numeric" min="0" placeholder="0" data-in="payCalc"></div>' +
+    '</div>' +
+    field(t('otherFeeLabel'), inp('otherFeeLabel', '', 'text', 'maxlength="30" placeholder="যেমন: আইডি কার্ড / খাতা" data-in="payCalc"')) +
+    '</details>' +
+    '<label class="check" style="margin-top:6px"><input type="checkbox" name="isAdvance" data-ch="payCalc"><span>' + esc(t('advancePay')) + '</span></label>' +
     '<div class="g2">' + field(t('mode'), sel('mode', [['Cash', t('cash')], ['UPI', 'UPI']], 'Cash')) + field(t('date'), inp('date', today(), 'date', 'max="' + today() + '"')) + '</div>' +
     field(t('rcNoLbl'), inp('rcNo', '', 'text', 'maxlength="20" autocomplete="off"'), t('rcNoHint')) +
     field(t('note'), inp('note', '', 'text', 'maxlength="60"')) +
+    '<div id="dueWhereBox" class="note warn" style="display:none;flex-direction:column;align-items:stretch;gap:6px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="dueWhereTitle"></b><span class="sec" style="font-weight:700">' + esc(t('dueWhereLbl')) + '</span></div>' +
+      '<div class="chips wrap" id="dueWhereC" style="padding:0">' +
+        ['auto', 'tuition', 'van', 'custom'].map(function (k, idx) {
+          if (k !== 'auto' && !s.usesVan) return '';
+          return '<button type="button" class="cchip' + (idx === 0 ? ' on' : '') + '" data-a="dueWhereSet" data-k="' + k + '">' + esc(t('dw_' + k)) + '</button>';
+        }).join('') +
+      '</div><input type="hidden" name="dueWhere" id="dueWhereIn" value="auto">' +
+      '<div id="dueCustomBox" class="g2" style="display:none;margin-top:2px">' +
+        '<div><label class="fl" style="margin-top:0">' + esc(t('customTInp')) + '</label><input name="customT" id="customTIn" type="number" inputmode="numeric" min="0" data-in="dueCustomSync"></div>' +
+        '<div><label class="fl" style="margin-top:0">' + esc(t('customVInp')) + '</label><input name="customV" id="customVIn" type="number" inputmode="numeric" min="0" data-in="dueCustomSync"></div>' +
+      '</div><div id="dueCustomRem" class="sec" style="font-weight:700;display:none"></div>' +
+    '</div>' +
     '<div id="payPrev" class="note"></div>' +
     '<button class="btn primary big" data-a="paySave" data-v="' + s.id + '">' + ic('check') + esc(t('savePayment')) + '</button></form>';
   openSheet(t('feeFor', { n: s.name }), h);
   A._payStu = s; payCalc();
 }
+var EXTRA_FEE_KINDS = { admFee: 'admissionFee', examFee: 'examFee', bookFee: 'bookFee', electricFee: 'electricFee', lateFee: 'lateFee', otherFee: '' };
+function syncPayAmtByKind() {
+  var s = A._payStu, fi = feeInfo(s), pk = ($('#payKindIn') && $('#payKindIn').value) || 'both';
+  if (pk in EXTRA_FEE_KINDS) { $('#payAmt').value = 0; return; }
+  var list = PAY_SEL.length ? PAY_SEL : null, sum = 0;
+  if (list) {
+    list.forEach(function (mi) {
+      var x = fi.months[mi]; if (!x) return;
+      if (pk === 'tuition') sum += Math.max(0, x.tDue);
+      else if (pk === 'van') sum += Math.max(0, x.vDue);
+      else sum += Math.max(0, x.due - x.paid);
+    });
+  } else {
+    if (pk === 'tuition') {
+      sum = fi.prevLeft;
+      fi.months.forEach(function (x, i) { if (i <= fi.cur) sum += Math.max(0, x.tDue); });
+      if (!sum) sum = monthParts(s).t;
+    } else if (pk === 'van') {
+      fi.months.forEach(function (x, i) { if (i <= fi.cur) sum += Math.max(0, x.vDue); });
+      if (!sum) sum = monthParts(s).v;
+    } else {
+      sum = fi.remaining > 0 ? fi.remaining : fi.monthly;
+    }
+  }
+  $('#payAmt').value = sum;
+}
+A.payKindSet = function (el) {
+  var k = el.getAttribute('data-k');
+  $$('#payKindC .cchip').forEach(function (b) { b.classList.toggle('on', b === el); });
+  $('#payKindIn').value = k;
+  $$('#payF .fee-box').forEach(function (b) { b.classList.remove('hi'); });
+  if (k in EXTRA_FEE_KINDS) {
+    var exDet = $('#payF details'); if (exDet) exDet.open = true;
+    var inp = $('#payF [name="' + k + '"]');
+    if (inp) {
+      var box = inp.closest('.fee-box'); if (box) box.classList.add('hi');
+      var sk = EXTRA_FEE_KINDS[k];
+      if (!num(inp.value) && sk && num(S.settings[sk]) > 0) inp.value = num(S.settings[sk]);
+      setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30);
+    }
+  }
+  syncPayAmtByKind();
+  payCalc();
+};
+A.payMonthTog = function (el) {
+  var m = +el.getAttribute('data-m'), idx = PAY_SEL.indexOf(m);
+  if (idx >= 0) { PAY_SEL.splice(idx, 1); el.classList.remove('sel'); }
+  else { PAY_SEL.push(m); PAY_SEL.sort(function (a, b) { return a - b; }); el.classList.add('sel'); }
+  syncPayAmtByKind();
+  payCalc();
+};
 A.payQuick = function (el) {
+  PAY_SEL = []; $$('#payMGrid .mpick.sel').forEach(function (b) { b.classList.remove('sel'); });
   var s = A._payStu, fi = feeInfo(s), v = el.getAttribute('data-v'), amt = $('#payAmt'), cur = num(amt.value);
   if (v === 'all') amt.value = fi.remaining;
   else { amt.value = Math.max(cur, fi.remaining) + fi.monthly; }
   payCalc();
 };
+A.dueWhereSet = function (el) {
+  var k = el.getAttribute('data-k');
+  $$('#dueWhereC .cchip').forEach(function (b) { b.classList.toggle('on', b === el); });
+  $('#dueWhereIn').value = k;
+  var cb = $('#dueCustomBox'), cr = $('#dueCustomRem');
+  if (cb) cb.style.display = k === 'custom' ? '' : 'none';
+  if (cr) cr.style.display = k === 'custom' ? '' : 'none';
+  if (k === 'custom') {
+    var s = A._payStu, amt = num($('#payAmt').value), selM = PAY_SEL.length ? PAY_SEL.slice() : null;
+    var al0 = allocatePayment(s, amt, selM, ($('#payKindIn') && $('#payKindIn').value) || 'both', { dueWhere: 'auto' });
+    $('#customTIn').value = al0.tuition; $('#customVIn').value = al0.van;
+  }
+  payCalc();
+};
+A.dueCustomSync = function (el) {
+  var amt = num($('#payAmt').value), isT = el && el.id === 'customTIn';
+  var val = Math.min(amt, Math.max(0, num(el.value)));
+  if (isT) { $('#customTIn').value = val; $('#customVIn').value = Math.max(0, amt - val); }
+  else { $('#customVIn').value = val; $('#customTIn').value = Math.max(0, amt - val); }
+  payCalc();
+};
 A.payCalc = function () { payCalc(); };
-function payOneTime(v) { var o = 0, items = [], det = []; if (v.admFee) { o += num(S.settings.admissionFee); items.push('adm'); det.push({ k: 'adm', a: num(S.settings.admissionFee) }); } if (v.examFee) { o += num(S.settings.examFee); items.push('exam'); det.push({ k: 'exam', a: num(S.settings.examFee) }); } return { amt: o, items: items, det: det }; }
+function payExtras(v) {
+  var adm = num(v.admFee), exam = num(v.examFee), book = num(v.bookFee), elec = num(v.electricFee), late = num(v.lateFee), oth = num(v.otherFee);
+  var det = [], items = [];
+  if (adm) { items.push('adm'); det.push({ k: 'adm', a: adm }); }
+  if (exam) { items.push('exam'); det.push({ k: 'exam', a: exam }); }
+  return { adm: adm, exam: exam, book: book, elec: elec, late: late, oth: oth, othLabel: (v.otherFeeLabel || '').trim(), oneTime: adm + exam, totalExtra: adm + exam + book + elec + late + oth, det: det, items: items };
+}
 function payCalc() {
   var s = A._payStu, f = $('#payF'); if (!s || !f) return;
-  var v = formVals(f), amt = num(v.amount), ot = payOneTime(v), el = $('#payPrev');
-  if (amt <= 0 && !ot.amt) { el.innerHTML = esc(t('enterAmount')); return; }
-  var al = allocatePayment(s, amt), after = al.after;
+  var v = formVals(f), amt = num(v.amount), ex = payExtras(v), el = $('#payPrev'), dwBox = $('#dueWhereBox');
+  if (amt <= 0 && !ex.totalExtra) { if (dwBox) dwBox.style.display = 'none'; el.innerHTML = esc(t('enterAmount')); return; }
+  var selM = PAY_SEL.length ? PAY_SEL.slice() : null;
+  var pk = v.payKind || 'both';
+  var dueOpt = { dueWhere: v.dueWhere || 'auto', customT: v.customT, customV: v.customV };
+  var al = allocatePayment(s, amt, selM, pk, dueOpt), after = al.after;
+  if (dwBox) {
+    if (amt > 0 && after.remaining > 0 && pk === 'both') {
+      dwBox.style.display = 'flex';
+      $('#dueWhereTitle').textContent = t('dueRemainTag', { a: money(after.remaining) });
+      var cr = $('#dueCustomRem');
+      if (cr && dueOpt.dueWhere === 'custom') {
+        cr.textContent = t('dueRemainTag', { a: money(after.remaining) }) + ' → ' + t('rcTuition') + ': ' + money(after.tRemaining) + ' • ' + t('rcVan') + ': ' + money(after.vRemaining);
+      }
+    } else {
+      dwBox.style.display = 'none';
+    }
+  }
+  var shownMonths = selM || al.months;
   var parts = [];
-  if (al.months.length) parts.push(t('coversMonths', { m: monthsLabel(al.months) }));
+  if (shownMonths.length) parts.push(t('coversMonths', { m: monthsLabel(shownMonths) }));
   if (al.prevPart) parts.push(t('coversPrev', { a: money(al.prevPart) }));
   parts.push(after.remaining > 0 ? t('willRemain', { a: money(after.remaining) }) : t('fullyPaid'));
-  if (after.paidUpTo > after.cur) parts.push(t('advanceUpTo', { m: monthName(after.paidUpTo) }));
-  if (ot.amt) parts.push(t('oneTimeAdd', { a: money(ot.amt) }));
-  parts.push(t('totalReceive', { a: money(amt + ot.amt) }));
-  var sp = paySplit({ tuition: al.tuition, prevPart: al.prevPart, van: al.van, oneTime: ot.amt, oneTimeDet: ot.det, oneTimeItems: ot.items }, L());
-  el.innerHTML = parts.map(esc).join('<br>') + '<table class="tbl split" id="paySplit"><tbody><tr><th colspan="2">' + esc(t('splitTitle')) + '</th></tr>' + sp.rows.map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td>' + money(x[1]) + '</td></tr>'; }).join('') + '<tr class="tot"><td>' + esc(t('rcTotal')) + '</td><td>' + money(amt + ot.amt) + '</td></tr></tbody></table>';
+  if (v.isAdvance || after.paidUpTo > after.cur) parts.push(t('advancePay') + (after.paidUpTo > after.cur ? ' (' + monthName(after.paidUpTo) + ')' : ''));
+  parts.push(t('totalReceive', { a: money(amt + ex.totalExtra) }));
+  var sp = paySplit({ tuition: al.tuition, prevPart: al.prevPart, van: al.van, oneTime: ex.oneTime, oneTimeDet: ex.det, oneTimeItems: ex.items, bookFee: ex.book, electricFee: ex.elec, lateFee: ex.late, otherFee: ex.oth, otherFeeLabel: ex.othLabel }, L());
+  el.innerHTML = parts.map(esc).join('<br>') + '<table class="tbl split" id="paySplit"><tbody><tr><th colspan="2">' + esc(t('splitTitle')) + '</th></tr>' + sp.rows.map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td>' + money(x[1]) + '</td></tr>'; }).join('') + '<tr class="tot"><td>' + esc(t('rcTotal')) + '</td><td>' + money(amt + ex.totalExtra) + '</td></tr></tbody></table>';
 }
 A.paySave = function (el) {
-  var s = stuById(el.getAttribute('data-v')), v = formVals($('#payF')), amt = num(v.amount), ot = payOneTime(v);
-  if (amt < 0 || (amt <= 0 && !ot.amt)) { toast(t('enterAmount'), 'err'); return; }
+  var s = stuById(el.getAttribute('data-v')), v = formVals($('#payF')), amt = num(v.amount), ex = payExtras(v);
+  if (amt < 0 || (amt <= 0 && !ex.totalExtra)) { toast(t('enterAmount'), 'err'); return; }
   var fiB = feeInfo(s), maxAllowed = fiB.yearRemaining + 0;
   var go2 = Promise.resolve(true);
   if (amt > maxAllowed && maxAllowed >= 0) go2 = confirmDlg(t('overpayQ'), t('overpayText', { a: money(amt - maxAllowed) }), t('saveAnyway'));
   go2.then(function (ok) {
     if (!ok) return;
-    var al = allocatePayment(s, amt), d = v.date && v.date <= today() ? v.date : today();
-    var p = { id: uid('p'), receiptNo: nextReceiptNo(d), rcNo: (v.rcNo || '').slice(0, 20), studentId: s.id, date: d, year: sessionYear(), months: al.months, prevPart: al.prevPart, tuition: al.tuition, van: al.van, oneTime: ot.amt, oneTimeItems: ot.items, oneTimeDet: ot.det, total: amt + ot.amt, mode: v.mode, note: v.note, status: 'active', remainingAfter: al.after.remaining, paidUpTo: al.after.paidUpTo, cur: al.after.cur, createdAt: Date.now() };
+    var selM = PAY_SEL.length ? PAY_SEL.slice() : null;
+    var pk = v.payKind || 'both';
+    var dueOpt = { dueWhere: v.dueWhere || 'auto', customT: v.customT, customV: v.customV };
+    var al = allocatePayment(s, amt, selM, pk, dueOpt), d = v.date && v.date <= today() ? v.date : today();
+    var p = {
+      id: uid('p'), receiptNo: nextReceiptNo(d), rcNo: (v.rcNo || '').slice(0, 20), studentId: s.id, date: d, year: sessionYear(),
+      months: selM || al.months, explicitMonths: !!selM, prevPart: al.prevPart, tuition: al.tuition, van: al.van, dueWhere: dueOpt.dueWhere,
+      oneTime: ex.oneTime, oneTimeItems: ex.items, oneTimeDet: ex.det,
+      bookFee: ex.book, electricFee: ex.elec, lateFee: ex.late, otherFee: ex.oth, otherFeeLabel: ex.othLabel, isAdvance: !!v.isAdvance,
+      total: amt + ex.totalExtra, mode: v.mode, note: v.note, status: 'active',
+      remainingAfter: al.after.remaining, remTuition: al.after.tRemaining, remVan: al.after.vRemaining, paidUpTo: al.after.paidUpTo, cur: al.after.cur, createdAt: Date.now()
+    };
     S.payments.push(p); touch(); toast(t('paymentSaved'));
     closeTopSheet(); rerender(); setTimeout(function () { try { receiptSheet(p); } catch (e) { toast(t('paymentSaved') + ' • ' + t('receipt'), 'err'); } }, 80);
   });
@@ -2475,16 +2832,21 @@ A.openReceipt = function (el) { var id = el.getAttribute('data-v'); S.payments.f
 function paySplit(p, lang) {
   var L2 = function (k) { return I18N[k][lang === 'en' ? 1 : 0]; }, rows = [];
   var tu = Math.max(0, num(p.tuition) - num(p.prevPart)), van = num(p.van), prev = num(p.prevPart), other = num(p.oneTime);
-  rows.push([L2('rcTuition'), tu]);
+  var book = num(p.bookFee), elec = num(p.electricFee), late = num(p.lateFee), othF = num(p.otherFee);
+  if (tu || (!van && !prev && !other && !book && !elec && !late && !othF)) rows.push([L2('rcTuition'), tu]);
   if (van) rows.push([L2('rcVan'), van]);
   if (prev) rows.push([L2('prevDue'), prev]);
   if (other) {
     var det = p.oneTimeDet || [];
     if (!det.length && (p.oneTimeItems || []).length === 1) det = [{ k: p.oneTimeItems[0], a: other }];
-    if (det.length) det.forEach(function (x) { rows.push([L2('rcOther') + ' (' + L2(x.k === 'adm' ? 'admissionFee' : 'examFee') + ')', num(x.a)]); });
+    if (det.length) det.forEach(function (x) { rows.push([L2(x.k === 'adm' ? 'admissionFee' : 'examFee'), num(x.a)]); });
     else rows.push([L2('rcOther'), other]);
   }
-  return { tuition: tu, van: van, prev: prev, other: other, rows: rows };
+  if (book) rows.push([L2('bookFee'), book]);
+  if (elec) rows.push([L2('electricFee'), elec]);
+  if (late) rows.push([L2('lateFee'), late]);
+  if (othF) rows.push([p.otherFeeLabel ? p.otherFeeLabel : L2('otherFee'), othF]);
+  return { tuition: tu, van: van, prev: prev, other: other + book + elec + late + othF, rows: rows };
 }
 function splitShort(p) {
   var sp = paySplit(p, L()), a = [t('rcTuition') + ' ' + money(sp.tuition)];
@@ -2550,7 +2912,11 @@ function receiptItem(p, forceTpl) {
   if (sp.tuition) bl.push('টিউশন ফি: ₹' + sp.tuition);
   if (sp.van) bl.push('গাড়ি ভাড়া: ₹' + sp.van);
   if (sp.prev) bl.push('আগের বকেয়া: ₹' + sp.prev);
-  if (sp.other) bl.push('অন্যান্য: ₹' + sp.other);
+  if (num(p.bookFee)) bl.push('বইয়ের দাম: ₹' + num(p.bookFee));
+  if (num(p.electricFee)) bl.push('বিদ্যুৎ ফি: ₹' + num(p.electricFee));
+  if (num(p.lateFee)) bl.push('লেট ফি: ₹' + num(p.lateFee));
+  if (num(p.otherFee)) bl.push((p.otherFeeLabel || 'অন্যান্য ফি') + ': ₹' + num(p.otherFee));
+  if (num(p.oneTime)) bl.push('ভর্তি/পরীক্ষা ফি: ₹' + num(p.oneTime));
   var txt = fillTpl(tpl, vals);
   if (bl.length > 1) { var tl = txt.split('\n'), at = tl.length > 2 ? tl.length - 1 : tl.length; tl.splice(at, 0, bl.join('\n')); txt = tl.join('\n'); }
   return mkItem({ tpl: tpl, phone: s.phone, sids: [s.id], text: txt, label: s.name + ' • ' + (p.rcNo || p.receiptNo), blocked: contactIssue(s), key: '4:' + p.receiptNo });
@@ -2646,7 +3012,7 @@ A.printSummary = function () {
 /* ===== PDF fee receipt (offline, no libraries) =====
    The receipt is drawn on a <canvas> (Bengali shaping uses the phone's own font), exported as JPEG
    and wrapped in a minimal one-page A5 PDF (DCTDecode image XObject) written here. */
-var PDF_W = 1000, PDF_H = 1414, PDF_PW = 420, PDF_PH = 595; /* canvas px / A5 points */
+var PDF_W = 1240, PDF_H = 1754, PDF_PW = 420, PDF_PH = 595; /* crisp high-res A5 */
 var _logoImg = null;
 function logoImg() {
   if (_logoImg) return _logoImg;
@@ -2659,71 +3025,74 @@ function fitText(ctx, txt, w, px, maxW) { var p = px; ctx.font = pfont(w, p); wh
 function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath(); }
 function bnMoney(n) { return '₹' + Math.round(+n || 0).toLocaleString('en-IN'); }
 function drawReceipt(ctx, p, img) {
-  var W = PDF_W, H = PDF_H, M = 46, r = receiptData(p, 'bn'), s = r.s || { name: '', classId: '' }, cx = W / 2, i;
+  var W = PDF_W, H = PDF_H, M = 56, r = receiptData(p, 'bn'), s = r.s || { name: '', classId: '' }, cx = W / 2, i;
   ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
-  /* watermark: faint logo in the centre + school name near the bottom */
-  if (img) { ctx.save(); ctx.globalAlpha = 0.06; ctx.drawImage(img, cx - 280, H / 2 - 230, 560, 560); ctx.restore(); }
-  ctx.save(); ctx.globalAlpha = 0.07; ctx.fillStyle = '#765541'; ctx.textAlign = 'center'; fitText(ctx, S.settings.schoolName, '700', 64, W - 160); ctx.fillText(S.settings.schoolName, cx, H - 150); ctx.restore();
-  /* frame */
-  ctx.strokeStyle = '#765541'; ctx.lineWidth = 4; rrect(ctx, 22, 22, W - 44, H - 44, 26); ctx.stroke();
-  ctx.strokeStyle = '#E7C3D1'; ctx.lineWidth = 2; rrect(ctx, 32, 32, W - 64, H - 64, 20); ctx.stroke();
-  /* header band */
+  if (img) { ctx.save(); ctx.globalAlpha = 0.055; ctx.drawImage(img, cx - 320, H / 2 - 260, 640, 640); ctx.restore(); }
+  ctx.strokeStyle = '#765541'; ctx.lineWidth = 5; rrect(ctx, 26, 26, W - 52, H - 52, 30); ctx.stroke();
+  ctx.strokeStyle = '#E7C3D1'; ctx.lineWidth = 2.5; rrect(ctx, 38, 38, W - 76, H - 76, 22); ctx.stroke();
   var g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#3E2620'); g.addColorStop(0.55, '#5E2B3C'); g.addColorStop(1, '#7A3352');
-  ctx.fillStyle = g; rrect(ctx, M, M, W - 2 * M, 190, 18); ctx.fill();
-  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(M + 100, M + 95, 74, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#F6D58E'; ctx.lineWidth = 5; ctx.stroke();
-  if (img) ctx.drawImage(img, M + 42, M + 37, 116, 116);
+  ctx.fillStyle = g; rrect(ctx, M, M, W - 2 * M, 210, 20); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(M + 110, M + 105, 82, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#F6D58E'; ctx.lineWidth = 6; ctx.stroke();
+  if (img) ctx.drawImage(img, M + 44, M + 39, 132, 132);
   ctx.textAlign = 'left'; ctx.fillStyle = '#FFFFFF';
-  fitText(ctx, S.settings.schoolName, '700', 46, W - 2 * M - 230); ctx.fillText(S.settings.schoolName, M + 196, M + 92);
-  ctx.fillStyle = '#F6D58E'; ctx.font = pfont('600', 26); ctx.fillText('স্কুলের ফি জমার রসিদ', M + 196, M + 140);
-  /* title pill */
-  var y = M + 190 + 62;
-  ctx.textAlign = 'center'; ctx.font = pfont('700', 40); var tw = ctx.measureText('ফি জমার রসিদ').width + 80;
-  ctx.fillStyle = '#FCE7EF'; rrect(ctx, cx - tw / 2, y - 46, tw, 66, 33); ctx.fill();
+  fitText(ctx, S.settings.schoolName, '700', 54, W - 2 * M - 260); ctx.fillText(S.settings.schoolName, M + 216, M + 102);
+  ctx.fillStyle = '#F6D58E'; ctx.font = pfont('600', 30); ctx.fillText('অফিসিয়াল ফি জমার রসিদ • ' + sessionLabel(p.year || sessionYear()), M + 216, M + 156);
+  var y = M + 210 + 66;
+  ctx.textAlign = 'center'; ctx.font = pfont('700', 44); var tw = ctx.measureText('ফি জমার রসিদ').width + 96;
+  ctx.fillStyle = '#FCE7EF'; rrect(ctx, cx - tw / 2, y - 50, tw, 72, 36); ctx.fill();
+  ctx.strokeStyle = '#E7C3D1'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#8E2F57'; ctx.fillText('ফি জমার রসিদ', cx, y);
-  /* receipt no + date */
-  y += 78; ctx.textAlign = 'left'; ctx.font = pfont('600', 27); ctx.fillStyle = '#2E2523';
-  var lab = 'রসিদ নম্বর: '; ctx.fillText(lab, M + 18, y); var lw = ctx.measureText(lab).width;
-  if (p.rcNo) { ctx.font = pfont('700', 29); ctx.fillText(p.rcNo, M + 18 + lw, y); }
-  else { ctx.strokeStyle = '#2E2523'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(M + 22 + lw, y + 6); ctx.lineTo(M + 22 + lw + 230, y + 6); ctx.stroke(); }
-  ctx.textAlign = 'right'; ctx.font = pfont('600', 27); ctx.fillText('তারিখ: ' + fmtD(p.date), W - M - 18, y);
-  /* student block */
-  y += 30; ctx.fillStyle = '#FBF6F3'; rrect(ctx, M, y, W - 2 * M, 236, 16); ctx.fill(); ctx.strokeStyle = '#EADDD6'; ctx.lineWidth = 2; ctx.stroke();
-  var rows = [['শিক্ষার্থীর নাম', s.name], ['ক্লাস', s.classId ? className(s.classId) + (s.roll ? '   •   রোল: ' + s.roll : '') : ''], ['অভিভাবকের নাম', s.guardianName || '—'], ['যে মাসের ফি', r.months]];
+  y += 82; ctx.textAlign = 'left'; ctx.font = pfont('600', 32); ctx.fillStyle = '#2E2523';
+  var lab = 'রসিদ নম্বর: '; ctx.fillText(lab, M + 16, y); var lw = ctx.measureText(lab).width;
+  if (p.rcNo) { ctx.font = pfont('700', 34); ctx.fillText(p.rcNo, M + 16 + lw, y); }
+  else { ctx.strokeStyle = '#2E2523'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(M + 20 + lw, y + 8); ctx.lineTo(M + 20 + lw + 260, y + 8); ctx.stroke(); }
+  ctx.textAlign = 'right'; ctx.font = pfont('600', 32); ctx.fillText('তারিখ: ' + fmtD(p.date), W - M - 16, y);
+  y += 32; ctx.fillStyle = '#FBF6F3'; rrect(ctx, M, y, W - 2 * M, 256, 18); ctx.fill(); ctx.strokeStyle = '#EADDD6'; ctx.lineWidth = 2; ctx.stroke();
+  var mLabel = r.months + (p.isAdvance ? ' (অগ্রিম)' : '');
+  var rows = [['শিক্ষার্থীর নাম', s.name], ['ক্লাস ও রোল', s.classId ? className(s.classId) + (s.roll ? '   •   রোল: ' + s.roll : '') : ''], ['অভিভাবকের নাম', s.guardianName || '—'], ['যে মাসের ফি', mLabel]];
   for (i = 0; i < rows.length; i++) {
-    var ry = y + 52 + i * 54; ctx.textAlign = 'left'; ctx.fillStyle = '#6F625E'; ctx.font = pfont('600', 25); ctx.fillText(rows[i][0], M + 24, ry);
-    ctx.fillStyle = '#2E2523'; fitText(ctx, String(rows[i][1]), '700', 28, W - 2 * M - 330); ctx.fillText(String(rows[i][1]), M + 300, ry);
+    var ry = y + 54 + i * 58; ctx.textAlign = 'left'; ctx.fillStyle = '#6F625E'; ctx.font = pfont('600', 28); ctx.fillText(rows[i][0], M + 26, ry);
+    ctx.fillStyle = '#2E2523'; fitText(ctx, String(rows[i][1]), '700', 32, W - 2 * M - 360); ctx.fillText(String(rows[i][1]), M + 320, ry);
   }
-  /* breakdown table */
-  y += 236 + 40; ctx.font = pfont('700', 26); ctx.fillStyle = '#765541'; ctx.textAlign = 'left'; ctx.fillText('বিবরণ', M + 18, y); ctx.textAlign = 'right'; ctx.fillText('টাকা', W - M - 18, y);
-  y += 14; ctx.strokeStyle = '#765541'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke();
+  y += 256 + 44;
+  ctx.fillStyle = '#3E2620'; rrect(ctx, M, y - 34, W - 2 * M, 50, 10); ctx.fill();
+  ctx.font = pfont('700', 29); ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'left'; ctx.fillText('ফি-র বিবরণ', M + 22, y); ctx.textAlign = 'right'; ctx.fillText('টাকা', W - M - 22, y);
+  y += 22;
   var br = r.br.length ? r.br : [['ফি', r.total]]; window.__rcDraw = { br: br, total: r.total, due: r.due, months: r.months, mode: p.mode, rcNo: p.rcNo, serial: p.receiptNo };
+  var rowH = br.length > 6 ? 48 : 56, fSz = br.length > 6 ? 28 : 31;
   for (i = 0; i < br.length; i++) {
-    y += 48; ctx.fillStyle = '#2E2523'; ctx.font = pfont('500', 27); ctx.textAlign = 'left'; ctx.fillText(br[i][0], M + 18, y); ctx.textAlign = 'right'; ctx.fillText(bnMoney(br[i][1]), W - M - 18, y);
-    ctx.strokeStyle = '#EADDD6'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(M, y + 16); ctx.lineTo(W - M, y + 16); ctx.stroke();
+    if (i % 2 === 1) { ctx.fillStyle = '#FBF6F3'; ctx.fillRect(M, y, W - 2 * M, rowH); }
+    ctx.fillStyle = '#2E2523'; ctx.font = pfont('600', fSz); ctx.textAlign = 'left'; ctx.fillText(br[i][0], M + 22, y + rowH * 0.68);
+    ctx.textAlign = 'right'; ctx.fillText(bnMoney(br[i][1]), W - M - 22, y + rowH * 0.68);
+    y += rowH;
+    ctx.strokeStyle = '#EADDD6'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke();
   }
-  if (r.conc) { y += 40; ctx.fillStyle = '#6F625E'; ctx.font = pfont('500', 22); ctx.textAlign = 'left'; ctx.fillText('ছাড় দেওয়া হয়েছে: ' + bnMoney(r.conc) + ' (উপরের ফি থেকে আগেই বাদ)', M + 18, y); }
-  y += 30; ctx.fillStyle = '#FCE7EF'; rrect(ctx, M, y, W - 2 * M, 70, 14); ctx.fill();
-  ctx.fillStyle = '#8E2F57'; ctx.font = pfont('700', 32); ctx.textAlign = 'left'; ctx.fillText('মোট জমা', M + 22, y + 47); ctx.textAlign = 'right'; ctx.fillText(bnMoney(r.total), W - M - 22, y + 47);
-  /* mode + balance */
-  y += 120; ctx.textAlign = 'left'; ctx.fillStyle = '#2E2523'; ctx.font = pfont('600', 27); ctx.fillText('পদ্ধতি: ' + (p.mode === 'Cash' ? 'নগদ' : p.mode), M + 18, y);
+  if (r.conc) { y += 36; ctx.fillStyle = '#6F625E'; ctx.font = pfont('500', 25); ctx.textAlign = 'left'; ctx.fillText('ছাড় দেওয়া হয়েছে: ' + bnMoney(r.conc) + ' (উপরের ফি থেকে আগেই বাদ)', M + 22, y); }
+  y += 20; ctx.fillStyle = '#FCE7EF'; rrect(ctx, M, y, W - 2 * M, 76, 14); ctx.fill();
+  ctx.strokeStyle = '#C77991'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#8E2F57'; ctx.font = pfont('700', 36); ctx.textAlign = 'left'; ctx.fillText('মোট জমা', M + 24, y + 51); ctx.textAlign = 'right'; ctx.fillText(bnMoney(r.total), W - M - 24, y + 51);
+  y += 120; ctx.textAlign = 'left'; ctx.fillStyle = '#2E2523'; ctx.font = pfont('600', 30); ctx.fillText('পদ্ধতি: ' + (p.mode === 'Cash' ? 'নগদ' : p.mode), M + 20, y);
   var st = r.due ? 'বাকি: ' + bnMoney(r.due) : 'সম্পূর্ণ পরিশোধ';
-  ctx.font = pfont('700', 27); var sw = ctx.measureText(st).width + 40;
-  ctx.fillStyle = r.due ? '#FCE6E7' : '#E3F3EA'; rrect(ctx, W - M - sw, y - 36, sw, 52, 26); ctx.fill();
+  ctx.font = pfont('700', 30); var sw = ctx.measureText(st).width + 48;
+  ctx.fillStyle = r.due ? '#FCE6E7' : '#E3F3EA'; rrect(ctx, W - M - sw, y - 40, sw, 58, 29); ctx.fill();
   ctx.fillStyle = r.due ? '#A3262F' : '#17583A'; ctx.textAlign = 'center'; ctx.fillText(st, W - M - sw / 2, y);
-  if (r.paidUpTo && !r.due) { y += 44; ctx.textAlign = 'left'; ctx.fillStyle = '#6F625E'; ctx.font = pfont('500', 23); ctx.fillText('জমা হয়েছে: ' + r.paidUpTo + ' পর্যন্ত', M + 18, y); }
-  /* seal (school logo) instead of a handwritten signature */
-  var sy = H - 300;
-  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(W - M - 130, sy + 70, 72, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#7A3352'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = '#F6D58E'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(W - M - 130, sy + 70, 80, 0, Math.PI * 2); ctx.stroke();
-  if (img) { ctx.save(); ctx.globalAlpha = 0.92; ctx.drawImage(img, W - M - 188, sy + 12, 116, 116); ctx.restore(); }
-  ctx.fillStyle = '#3E2620'; ctx.textAlign = 'center'; ctx.font = pfont('600', 22); ctx.fillText('কর্তৃপক্ষের স্বাক্ষর / সিলমোহর', W - M - 130, sy + 190);
-  /* footer note */
-  ctx.textAlign = 'left'; ctx.fillStyle = '#6F625E'; ctx.font = pfont('500', 22); ctx.fillText('এটি কম্পিউটারে তৈরি রসিদ', M + 18, H - 70);
-  ctx.textAlign = 'left'; ctx.fillText('ক্রমিক: ' + p.receiptNo, M + 18, H - 104);
+  if (r.due && (num(p.remTuition) > 0 || num(p.remVan) > 0)) {
+    var dPts = []; if (num(p.remTuition) > 0) dPts.push('টিউশন ' + bnMoney(num(p.remTuition))); if (num(p.remVan) > 0) dPts.push('গাড়ি ' + bnMoney(num(p.remVan)));
+    if (dPts.length) { y += 44; ctx.textAlign = 'right'; ctx.fillStyle = '#A3262F'; ctx.font = pfont('600', 25); ctx.fillText('বাকি হিসাব: ' + dPts.join('  •  '), W - M - 8, y); }
+  }
+  if (r.paidUpTo && !r.due) { y += 46; ctx.textAlign = 'left'; ctx.fillStyle = '#6F625E'; ctx.font = pfont('500', 26); ctx.fillText('জমা হয়েছে: ' + r.paidUpTo + ' পর্যন্ত', M + 20, y); }
+  var sy = Math.max(y + 24, H - 280);
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(W - M - 140, sy + 72, 74, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#7A3352'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = '#F6D58E'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(W - M - 140, sy + 72, 84, 0, Math.PI * 2); ctx.stroke();
+  if (img) { ctx.save(); ctx.globalAlpha = 0.92; ctx.drawImage(img, W - M - 202, sy + 10, 124, 124); ctx.restore(); }
+  ctx.fillStyle = '#3E2620'; ctx.textAlign = 'center'; ctx.font = pfont('600', 24); ctx.fillText('কর্তৃপক্ষের স্বাক্ষর / সিলমোহর', W - M - 140, sy + 190);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#6F625E'; ctx.font = pfont('500', 24);
+  ctx.fillText('ক্রমিক: ' + p.receiptNo, M + 20, H - 110);
+  ctx.fillText('এটি কম্পিউটারে তৈরি রসিদ', M + 20, H - 72);
   if (p.status === 'cancelled') {
-    ctx.save(); ctx.translate(cx, H / 2); ctx.rotate(-0.35); ctx.globalAlpha = 0.28; ctx.strokeStyle = '#BF2F3A'; ctx.lineWidth = 8; rrect(ctx, -230, -70, 460, 120, 18); ctx.stroke();
-    ctx.fillStyle = '#BF2F3A'; ctx.textAlign = 'center'; ctx.font = pfont('700', 84); ctx.fillText('বাতিল', 0, 22); ctx.restore();
+    ctx.save(); ctx.translate(cx, H / 2); ctx.rotate(-0.35); ctx.globalAlpha = 0.28; ctx.strokeStyle = '#BF2F3A'; ctx.lineWidth = 10; rrect(ctx, -260, -80, 520, 140, 20); ctx.stroke();
+    ctx.fillStyle = '#BF2F3A'; ctx.textAlign = 'center'; ctx.font = pfont('700', 96); ctx.fillText('বাতিল', 0, 26); ctx.restore();
   }
 }
 function b64bytes(b64) { var bin = atob(b64), n = bin.length, u = new Uint8Array(n); for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u; }
@@ -2761,7 +3130,7 @@ function receiptPdf(p) {
   ent.pr = logoImg().then(function (img) {
     var cv = document.createElement('canvas'); cv.width = PDF_W; cv.height = PDF_H;
     var ctx = cv.getContext('2d'); drawReceipt(ctx, p, img);
-    var url = cv.toDataURL('image/jpeg', 0.86);
+    var url = cv.toDataURL('image/jpeg', 0.94);
     var blob = jpegToPdf(b64bytes(url.slice(url.indexOf(',') + 1)), PDF_W, PDF_H, PDF_PW, PDF_PH);
     ent.res = { blob: blob, name: pdfName(p) }; return ent.res;
   });
@@ -3132,7 +3501,9 @@ SCR.settings = {
       field(t('uiLang'), sel('uiLang', [['bn', 'বাংলা'], ['en', 'English']], st.uiLang), t('msgBnOnly')) + '</section>';
     h += '<section class="card set-sec"><h2>' + ic('wallet') + esc(t('fees')) + '</h2><p class="sec">' + esc(t('feesHelp')) + '</p>' + classes().map(function (c) { return '<div class="kv"><span>' + esc(c.name) + '</span>' + inp('fee_' + c.id, st.fees[c.id], 'number', 'inputmode="numeric" min="0" class="sm" aria-label="' + esc(c.name) + '" placeholder="\u20B9"') + '</div>'; }).join('') +
       '<div class="g2">' + field(t('vanFare'), inp('vanFare', st.vanFare, 'number', 'inputmode="numeric" min="0"')) + field(t('feeDueDay'), inp('feeDueDay', st.feeDueDay, 'number', 'inputmode="numeric" min="1" max="28"')) + '</div>' +
-      '<div class="g2">' + field(t('admissionFee'), inp('admissionFee', st.admissionFee, 'number', 'inputmode="numeric" min="0"')) + field(t('examFee'), inp('examFee', st.examFee, 'number', 'inputmode="numeric" min="0"')) + '</div></section>';
+      '<div class="g2">' + field(t('admissionFee'), inp('admissionFee', st.admissionFee, 'number', 'inputmode="numeric" min="0"')) + field(t('examFee'), inp('examFee', st.examFee, 'number', 'inputmode="numeric" min="0"')) + '</div>' +
+      '<div class="g2">' + field(t('bookFee'), inp('bookFee', st.bookFee, 'number', 'inputmode="numeric" min="0"')) + field(t('electricFee'), inp('electricFee', st.electricFee, 'number', 'inputmode="numeric" min="0"')) + '</div>' +
+      field(t('lateFee'), inp('lateFee', st.lateFee, 'number', 'inputmode="numeric" min="0"')) + '</section>';
     h += '<section class="card set-sec"><h2>' + ic('clock') + esc(t('teacherTime')) + '</h2><div class="g2">' + field(t('startTime'), inp('teacherStartTime', st.teacherStartTime, 'time')) + field(t('graceMin'), inp('lateGraceMinutes', st.lateGraceMinutes, 'number', 'inputmode="numeric" min="0" max="120"')) + '</div></section>';
     h += '<section class="card set-sec"><h2>' + ic('receipt') + esc(t('expenseCats')) + '</h2>' + field(t('expenseCatsHelp'), inp('expenseCats', st.expenseCats.join(', '), 'text')) + '</section>';
     h += '<section class="card set-sec"><h2>' + ic('hour') + esc(t('reminders')) + '</h2>' + ['attendance', 'teachers', 'messages', 'fees', 'birthdays', 'risk', 'expenses'].map(function (k) { return '<label class="check"><input type="checkbox" name="rem_' + k + '"' + (rem[k] ? ' checked' : '') + '><span>' + esc(t('rem_' + k)) + '</span></label>'; }).join('') + '<label class="check dis"><input type="checkbox" checked disabled><span>' + esc(t('rem_backup')) + '</span></label></section>';
@@ -3155,6 +3526,7 @@ A.setSave = function () {
   st.schoolName = v.schoolName || st.schoolName; st.uiLang = v.uiLang;
   classes().forEach(function (c) { st.fees[c.id] = v['fee_' + c.id] === '' ? '' : Math.max(0, num(v['fee_' + c.id])); });
   st.vanFare = v.vanFare === '' ? '' : Math.max(0, num(v.vanFare)); st.admissionFee = v.admissionFee === '' ? '' : num(v.admissionFee); st.examFee = v.examFee === '' ? '' : num(v.examFee);
+  st.bookFee = v.bookFee === '' ? '' : num(v.bookFee); st.electricFee = v.electricFee === '' ? '' : num(v.electricFee); st.lateFee = v.lateFee === '' ? '' : num(v.lateFee);
   feeSnapshot(prevFees, prevVan);
   st.feeDueDay = Math.min(28, Math.max(1, +v.feeDueDay || 10));
   if (/^\d\d:\d\d$/.test(v.teacherStartTime)) st.teacherStartTime = v.teacherStartTime;
@@ -3299,6 +3671,13 @@ A.promoConfirm = function () {
   var nd = $('#promoDate').value || ((sessionYear() + 1) + '-01-01');
   confirmDlg(t('promoQ'), t('promoQText', { y: sessionYear() + 1 }), t('promoConfirm'), true).then(function (ok) {
     if (!ok) return;
+    var curY = sessionYear();
+    S.sessions = S.sessions || {};
+    S.sessions[curY] = {
+      year: curY, closedAt: today(),
+      classes: clone(classes()),
+      students: activeStudents().map(function (st) { return clone(st); })
+    };
     var cl = classes(), idx = {}, p = 0, h = 0, g = 0, promoted = [];
     cl.forEach(function (c, i) { idx[c.id] = i; });
     activeStudents().slice().forEach(function (s) {
