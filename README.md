@@ -1,51 +1,26 @@
-# BMGIA App Security & Verification Module
+# BAGDANGA M.G.I. ACADEMY Management App (`v1.8.0`)
 
-**প্রতিষ্ঠান:** বাগাডাঙ্গা মধুরকুল জি আই একাডেমি (BMGIA)  
-**ভার্সন:** 1.0 (GitHub-Ready Final Release)
-
-এই রিপোজিটরিতে স্কুল অ্যাপের প্রতিটি **PDF ডকুমেন্ট** এবং **আর্থিক লেনদেনের SMS**-এর জন্য ডুয়েল ভেরিফিকেশন ও অ্যাডমিন-এক্সক্লুসিভ সিকিউরিটি সিস্টেমের সমস্ত ফাইল, টেমপ্লেট ও কোড যুক্ত আছে।
-
----
-
-## মূল সুরক্ষা বৈশিষ্ট্য (Key Security Features)
-1. **Blank Signature + Physical Wet Stamp:** কোনো ডিজিটাল সই বা সিল অ্যাপে সংরক্ষিত থাকবে না; প্রতিটি PDF-এ ৪৫ মিমি ফাঁকা বক্স থাকবে।
-2. **Secret School Authorization Code:** ফরম্যাট `BMGIA-YYMM-TYPE-XXXX` (HMAC-SHA256 ভিত্তিক)।
-3. **PDF ও আর্থিক SMS ম্যাচিং:** প্রতিটি আর্থিক লেনদেনে PDF রসিদ ও SMS-এ হুবহু একই `Auth Code` যাবে।
-4. **Master Audit Log:** প্রতিটি জেনারেট হওয়া কোড স্থানীয় অডিট লগে (`audit_log.json`) সংরক্ষিত থাকবে (GitHub-এ পুশ হবে না)।
+**প্রতিষ্ঠান:** বাগাডাঙ্গা মধুরকুল জি আই একাডেমি (BAGDANGA M.G.I. ACADEMY)  
+**ভার্সন:** 1.8.0 (Complete GitHub Pages & Security Release)  
+**লাইভ লিংক:** https://sahmads2109-commits.github.io/MGI-MANGEMENT-APP/
 
 ---
 
-## ফোল্ডার কাঠামো (Repository Structure)
-
-```text
-BMGIA-App-Security-Final/
-├── README.md                                  # প্রজেক্ট ডকুমেন্টেশন
-├── .gitignore                                 # গোপন ফাইল ও লগ GitHub থেকে আড়াল রাখার নিয়ম
-├── .env.example                               # সিক্রেট কী সেটআপের উদাহরণ
-├── docs/
-│   ├── 01_Security_Policy_and_Admin_Controls.md
-│   ├── 02_Agent_Instructions_and_Protocol.md
-│   └── 03_Chief_Agent_CrossCheck_Report.md
-├── templates/
-│   ├── pdf_footer_and_stamp.html              # ৪৫ মিমি ওয়েট স্ট্যাম্প ও Auth Code ফুটার
-│   └── sms_templates.json                     # আর্থিক লেনদেনের SMS টেমপ্লেট
-└── src/
-    └── auth_code_generator.py                 # Auth Code জেনারেটর ও ভেরিফিকেশন মডিউল
-```
+## মূল বৈশিষ্ট্যসমূহ (v1.8.0 Complete)
+1. **ফ্রন্ট পেজ রেড (Red) পিন স্ক্রিন ও অফলাইন ডাটা স্টোরেজ:** সম্পূর্ণ অফলাইন-ফার্স্ট স্কুল ম্যানেজমেন্ট অ্যাপ (`SCHEMA_VERSION = 5`), যা পুরনো ব্যাকআপের সব ডাটা সুরক্ষিত রাখে।
+2. **Blank Signature + Physical Wet Stamp (৪৫ মিমি):** অ্যাপের ভেতরে কোনো ডিজিটাল সই বা সিল নেই। প্রতিটি PDF-এর (ফি রসিদ, আইডি কার্ড, অ্যাডমিট কার্ড, মার্কশিট, পারফরম্যান্স কার্ড, লিভিং সার্টিফিকেট, সিট প্ল্যান, রুটিন ও লেটারহেড) নিচে আসল স্বাক্ষর ও ভেজা সিলের জন্য ফাঁকা বক্স এবং বাধ্যতামূলক ডিসক্লেইমার যুক্ত আছে।
+3. **Secret School Authorization Code (`BMGIA-YYMM-TYPE-XXXX`):** প্রতিটি PDF এবং প্রতিটি আর্থিক লেনদেনের SMS-এ (ফি রসিদ ও বকেয়া রিমাইন্ডার) অটোমেটিক ইউনিক অথরাইজেশন কোড যুক্ত হয় এবং মাস্টার অডিট লগে সেভ থাকে।
+4. **Color ও Black & White (Xerox) প্রিন্ট মোড:** প্রতিটি PDF ডাউনলোড বা প্রিন্ট করার আগে Color এবং সাদাকালো জেরক্স-ফ্রেন্ডলি মোড বেছে নেওয়া যায়।
+5. **স্টুডেন্ট ডকুমেন্ট হাব ও অতিরিক্ত মডিউল:** নতুন ভর্তি (`BMGIA 260001`), ID Card, Admit Card, Marksheet (Style 1), Performance Snapshot, Simple Leaving Certificate (TC), ভর্তি জিজ্ঞাসা খাতা, Exam Seat Plan, রুটিন মেকার, অফিসিয়াল লেটারহেড ও Verify Document।
 
 ---
 
-## GitHub-এ আপলোড ও ব্যবহারের নিয়ম (Quick Start)
-
-1. এই ZIP ফাইলটি আনজিপ (Extract) করুন।
-2. `.env.example` ফাইলটি কপি করে `.env` নামে সেভ করুন এবং নিজের গোপন কী (`BMGIA_ADMIN_SECRET_KEY`) বসান।
-   > **সতর্কতা:** `.env` এবং `audit_log.json` কখনোই পাবলিক GitHub-এ আপলোড করবেন না (`.gitignore`-এ এগুলো আগে থেকেই ব্লক করা আছে)।
-3. GitHub-এ পুশ করতে টার্মিনালে চালান:
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit: BMGIA App Security & Verification Module v1.0"
-   git branch -M main
-   git remote add origin <your-github-repo-url>
-   git push -u origin main
-   ```
+## ফোল্ডার ও ফাইল তালিকা
+- `index.html` — মূল ওয়েব অ্যাপ ও সব PDF/SMS সিকিউরিটি ইঞ্জিন
+- `sw.js` — অফলাইন সার্ভিস ওয়ার্কার ক্যাশ (`mgi-app-v21-1.8.0`)
+- `manifest.json` — PWA অ্যাপ ম্যানিফেস্ট
+- `icon-192.png` ও `icon-512.png` — অ্যাপ আইকন
+- `.gitignore` ও `.env.example` — সিকিউরিটি ও এনভায়রনমেন্ট কনফিগারেশন
+- `docs/` — সিকিউরিটি পলিসি, এজেন্ট প্রোটোকল এবং চিফ এজেন্ট ভেরিফিকেশন রিপোর্ট
+- `templates/` — স্ট্যান্ডার্ড PDF ফুটার ও SMS টেমপ্লেট
+- `src/auth_code_generator.py` — ব্যাকএন্ড HMAC-SHA256 Auth Code জেনারেটর ও ভেরিফায়ার
