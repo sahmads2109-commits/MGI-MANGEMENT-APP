@@ -1,0 +1,13 @@
+{
+  "school_code": "BMGIA",
+  "templates": {
+    "fee_payment_confirmation": {
+      "id": "SMS_FEE_FULL",
+      "body_bn": "[{{SCHOOL_NAME}}] প্রিয় অভিভাবক, {{STUDENT_NAME}} (Class: {{CLASS}}, Roll: {{ROLL}})-এর {{MONTH_OR_HEAD}} বাবদ ₹{{AMOUNT}} সফলভাবে জমা হয়েছে। রসিদ নং: {{RECEIPT_NO}} | তারিখ: {{DATE}} | Auth Code: {{AUTH_CODE}}। (বিঃদ্রঃ অফিস থেকে সিল ও সই যুক্ত মূল রসিদটি সংগ্রহ করুন।)"
+    },
+    "partial_payment_or_due": {
+      "id": "SMS_FEE_PARTIAL",
+      "body_bn": "[{{SCHOOL_NAME}}] {{STUDENT_NAME}}-এর বাবদ ₹{{PAID_AMOUNT}} গৃহীত হয়েছে। বর্তমান বকেয়া: ₹{{DUE_AMOUNT}}। রসিদ নং: {{RECEIPT_NO}} | Auth Code: {{AUTH_CODE}}। (মূল সিল ও সই যুক্ত রসিদ অফিস থেকে সংগ্রহ করুন।)"
+    }
+  }
+}

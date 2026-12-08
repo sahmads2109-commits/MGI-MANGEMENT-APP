@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<style>
+  .official-footer {
+    border-top: 2px solid #222;
+    margin-top: 30px;
+    padding-top: 15px;
+    font-family: 'Noto Sans Bengali', Arial, sans-serif;
+    font-size: 12px;
+    color: #111;
+    width: 100%;
+  }
+  .footer-grid {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .verification-box {
+    width: 55%;
+    line-height: 1.6;
+  }
+  .auth-code {
+    font-family: monospace;
+    font-size: 14px;
+    font-weight: bold;
+    background: #f2f2f2;
+    padding: 3px 8px;
+    border: 1px dashed #333;
+    display: inline-block;
+  }
+  .signature-stamp-box {
+    width: 40%;
+    text-align: center;
+  }
+  .wet-stamp-space {
+    height: 45mm; /* 45mm mandatory blank space for Physical Wet Stamp & Signature */
+    border: 1px dotted #aaa;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    font-size: 10px;
+  }
+  .sig-line {
+    border-top: 1px solid #000;
+    padding-top: 4px;
+    font-weight: bold;
+  }
+  .disclaimer {
+    margin-top: 12px;
+    font-size: 11px;
+    color: #b00020;
+    font-weight: bold;
+    text-align: center;
+    border-top: 1px solid #ddd;
+    padding-top: 6px;
+  }
+</style>
+</head>
+<body>
+  <div class="official-footer">
+    <div class="footer-grid">
+      <div class="verification-box">
+        <div><strong>Verification Details:</strong></div>
+        <div>Auth Code: <span class="auth-code">{{AUTH_CODE}}</span></div>
+        <div>Generated On: <span>{{GENERATED_TIMESTAMP}}</span></div>
+        <div>Document Type: <span>{{DOC_TYPE}}</span></div>
+      </div>
+      <div class="signature-stamp-box">
+        <div class="wet-stamp-space">(Blank Space for Physical Wet Stamp &amp; Signature)</div>
+        <div class="sig-line">Authorized Signature<br><small>(With Official Physical Wet Stamp)</small></div>
+      </div>
+    </div>
+    <div class="disclaimer">
+      *বিঃদ্রঃ কর্তৃপক্ষের আসল স্বাক্ষর ও ভেজা সিল (Physical Wet Stamp) ছাড়া এই নথিটি সম্পূর্ণ অবৈধ বলে গণ্য হবে।
+    </div>
+  </div>
+</body>
+</html>
