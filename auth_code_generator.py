@@ -74,7 +74,6 @@ def _append_audit_log(record: dict) -> None:
 
 
 if __name__ == "__main__":
-    # Local test using temporary key (never hardcode production keys)
     test_key = os.getenv("BMGIA_ADMIN_SECRET_KEY", "LOCAL_TEST_KEY")
     sample = generate_auth_code("FEE", "RCPT-1001", secret_key=test_key)
     print("Generated:", sample)
